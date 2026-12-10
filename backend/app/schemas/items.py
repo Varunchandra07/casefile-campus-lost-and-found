@@ -66,3 +66,4 @@ class ItemResponse(BaseModel):
     attributes: ItemAttributes
     status: ItemStatus
     created_at: datetime
+    held_at_desk: bool = False

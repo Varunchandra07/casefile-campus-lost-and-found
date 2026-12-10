@@ -64,7 +64,12 @@ def get_current_user(authorization: str | None = Header(default=None)) -> Curren
     scheme, _, token = (authorization or "").partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(status_code=401, detail="Bearer token required")
-    if settings.demo_auth_enabled and token in {"demo-member", "demo-desk"}:
+    if settings.demo_auth_enabled and token in {
+        "demo-member",
+        "demo-owner",
+        "demo-finder",
+        "demo-desk",
+    }:
         role = "desk" if token == "demo-desk" else "member"
         return CurrentUser(uid=token, role=role)
     return _firebase_user(token)

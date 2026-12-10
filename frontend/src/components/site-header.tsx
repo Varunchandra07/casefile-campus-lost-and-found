@@ -2,22 +2,44 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronDown, FilePlus2, Moon, Search, Sun } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  ChevronDown,
+  FilePlus2,
+  Menu,
+  Moon,
+  Search,
+  Sun,
+  X,
+} from "lucide-react";
 import type { User } from "firebase/auth";
-import { getFirebaseAuth } from "@/lib/firebase";
+import {
+  clearDemoPersona,
+  DEMO_PERSONAS,
+  getDemoPersona,
+  getFirebaseAuth,
+  subscribeToDemoPersona,
+  type DemoPersonaKey,
+} from "@/lib/firebase";
 import { NotificationBell } from "@/components/notification-bell";
 import { AuthDialog } from "@/components/auth-dialog";
 
 const navItems = [
   { label: "Overview", href: "/" },
+  { label: "Browse board", href: "/browse" },
+  { label: "Report found", href: "/report/found" },
   { label: "My files", href: "/cases" },
+  { label: "Desk", href: "/desk" },
 ];
 type ThemeMode = "light" | "dark";
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
+  const [demoPersona, setDemoPersona] = useState<DemoPersonaKey | null>(null);
   const [authMessage, setAuthMessage] = useState("");
   const [authOpen, setAuthOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>("light");
 
   useEffect(() => {
@@ -34,9 +56,18 @@ export function SiteHeader() {
   }, [theme]);
 
   useEffect(() => {
+    const syncDemoPersona = () => setDemoPersona(getDemoPersona());
+    syncDemoPersona();
+    return subscribeToDemoPersona(syncDemoPersona);
+  }, []);
+
+  useEffect(() => {
     const auth = getFirebaseAuth();
     if (!auth) return;
-    return auth.onAuthStateChanged(setUser);
+    return auth.onAuthStateChanged((nextUser) => {
+      if (nextUser) clearDemoPersona();
+      setUser(nextUser);
+    });
   }, []);
 
   async function handleAccount() {
@@ -48,6 +79,8 @@ export function SiteHeader() {
       } catch {
         setAuthMessage("Sign-out is temporarily unavailable. Try again.");
       }
+    } else if (demoPersona) {
+      clearDemoPersona();
     } else setAuthOpen(true);
   }
 
@@ -73,13 +106,15 @@ export function SiteHeader() {
       </Link>
       <nav className="main-nav" aria-label="Main navigation">
         {navItems.map((item) => (
-          <Link className="nav-link" href={item.href} key={item.href}>
+          <Link
+            className={`nav-link ${pathname === item.href ? "is-current" : ""}`}
+            href={item.href}
+            key={item.href}
+            aria-current={pathname === item.href ? "page" : undefined}
+          >
             {item.label}
           </Link>
         ))}
-        <Link className="nav-link nav-desk" href="/desk">
-          Desk status
-        </Link>
       </nav>
       <div className="header-actions">
         <NotificationBell />
@@ -96,7 +131,9 @@ export function SiteHeader() {
         </Link>
         <button
           className="profile-chip"
-          aria-label={user ? "Sign out" : "Sign in with a college account"}
+          aria-label={
+            user || demoPersona ? "Sign out" : "Sign in with a college account"
+          }
           onClick={() => void handleAccount()}
         >
           <span className="avatar">
@@ -104,14 +141,51 @@ export function SiteHeader() {
               ?.split(" ")
               .map((part) => part[0])
               .join("")
-              .slice(0, 2) ?? "DM"}
+              .slice(0, 2) ??
+              (demoPersona
+                ? DEMO_PERSONAS[demoPersona].name
+                    .split(" ")
+                    .map((part) => part[0])
+                    .join("")
+                    .slice(0, 2)
+                : "DM")}
           </span>
           <span className="profile-name">
-            {user?.displayName ?? "Demo member"}
+            {user?.displayName ??
+              (demoPersona
+                ? `${DEMO_PERSONAS[demoPersona].name} · Demo`
+                : "Sign in")}
           </span>
           <ChevronDown size={15} />
         </button>
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((value) => !value)}
+        >
+          {mobileOpen ? <X size={19} /> : <Menu size={19} />}
+        </button>
       </div>
+      {mobileOpen && (
+        <nav className="mobile-nav-panel" aria-label="Mobile navigation">
+          {navItems.map((item) => (
+            <Link
+              href={item.href}
+              key={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={pathname === item.href ? "is-current" : ""}
+              onClick={() => setMobileOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
+          <Link href="/report/lost" onClick={() => setMobileOpen(false)}>
+            Report lost
+          </Link>
+        </nav>
+      )}
       {authMessage && (
         <span className="auth-message" role="status">
           {authMessage}

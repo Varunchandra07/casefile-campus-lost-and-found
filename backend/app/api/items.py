@@ -9,11 +9,60 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 
 from app.dependencies import CurrentUser, get_current_user
 from app.schemas.items import ItemCreate, ItemKind, ItemResponse
+from app.schemas.items import ItemStatus
+from app.schemas.public import PublicCampusStats, PublicItemSummary
 from app.services.repository import repository
 from app.services.storage import ImageValidationError, private_storage
 from app.agents.orchestrator import orchestrator
 
 router = APIRouter(tags=["items"])
+
+
+@router.get("/public/items", response_model=list[PublicItemSummary])
+def list_public_items() -> list[PublicItemSummary]:
+    """List active public item summaries without descriptions or private clues."""
+    items = sorted(repository.all_items(), key=lambda item: item.created_at, reverse=True)
+    return [
+        PublicItemSummary(
+            id=item.id,
+            kind=item.kind,
+            case_number=item.case_number,
+            title=item.title,
+            category=item.category,
+            zone_id=item.zone_id,
+            status=item.status,
+            created_at=item.created_at,
+            held_at_desk=item.held_at_desk,
+        )
+        for item in items
+        if item.status not in {ItemStatus.CLOSED, ItemStatus.RETURNED}
+    ][:100]
+
+
+@router.get("/public/stats", response_model=PublicCampusStats)
+def public_campus_stats() -> PublicCampusStats:
+    """Return campus aggregates only; never expose member or claim records."""
+    items = repository.all_items()
+    active_items = [
+        item
+        for item in items
+        if item.status not in {ItemStatus.CLOSED, ItemStatus.RETURNED}
+    ]
+    active_leads = sum(
+        lead.status.value not in {"dismissed", "rejected"}
+        for lead in orchestrator.store.all_leads()
+    )
+    return PublicCampusStats(
+        total_cases=sum(item.kind == ItemKind.CASE for item in active_items),
+        total_evidence=sum(item.kind == ItemKind.EVIDENCE for item in active_items),
+        cases_closed=sum(
+            item.kind == ItemKind.CASE
+            and item.status in {ItemStatus.CLOSED, ItemStatus.RETURNED}
+            for item in items
+        ),
+        active_leads=active_leads,
+        avg_hours_to_return=0,
+    )
 
 
 async def _create_report(

@@ -35,6 +35,7 @@ class ItemRepository:
                 attributes=payload.attributes,
                 status=ItemStatus.OPEN,
                 created_at=datetime.now(UTC),
+                held_at_desk=payload.held_at_desk,
             )
             self._items[item_id] = item
             self._owners[item_id] = reporter_uid

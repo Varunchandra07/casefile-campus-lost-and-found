@@ -26,16 +26,19 @@ flowchart LR
 
 ## Features
 
-Phases 1-5 deliver the campus dashboard, lost and found reporting, case board, private ownership Interrogations, desk-confirmed handover, notifications, and staff desk view. The global Ask AI assistant grounds answers in current public web information and safe live CaseFile aggregates, with source links. The dashboard uses a dimensional case-file illustration with pointer-responsive tilt, orbital depth, and reduced-motion support.
+Phases 1-5 deliver the campus dashboard, lost and found reporting, case board, private ownership Interrogations, desk-confirmed handover, notifications, and staff desk view. The public campus board supports search, type/category/zone filters, desk-held filtering, and newest/oldest sorting. It displays only a safe recognition summary; descriptions, owner identities, private clues, answers, and pickup codes stay out of public results. Campus totals and recent files refresh from the API, with clearly marked sample records for an empty local demo. The dashboard includes owner, finder, and desk demo personas in development mock mode. The global Ask AI assistant grounds answers in current public web information and safe live CaseFile aggregates, with source links. The dashboard uses layered paper, a physical folder stack, pointer-responsive 3D tilt, orbital depth, and reduced-motion support.
 
 ## Website routes
 
 - `/` - dashboard, recovery counters, recent files, and Detective's Notebook
+- `/browse` - public campus Case/Evidence board with search, filters, and sorting
 - `/report/lost` and `/report/found` - three-step mobile-friendly report forms
 - `/cases` and `/cases/[id]` - case board and Lead details
 - `/claims/[id]` - private ownership questions and one-time pickup QR after verification
 - `/desk` - staff queue, flagged claims, recovery stats, and pickup-code confirmation
 - Floating Ask AI assistant - current CaseFile aggregates, public web grounding, and linked sources
+
+The public board API exposes `GET /api/v1/public/items` and `GET /api/v1/public/stats`. The item response is an allowlisted summary that excludes free-text descriptions, reporter identity, private clues, and detailed attributes. Demo personas are development-only and require backend mock mode; production requests must use verified Firebase sign-in.
 
 ## Tech stack
 

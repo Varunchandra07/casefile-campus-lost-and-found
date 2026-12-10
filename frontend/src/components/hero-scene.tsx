@@ -94,6 +94,14 @@ export function HeroScene() {
           }}
         >
           <div className="folder-tab">ACTIVE INVESTIGATION</div>
+          <div
+            className="folder-page-stack page-stack-back"
+            aria-hidden="true"
+          />
+          <div
+            className="folder-page-stack page-stack-front"
+            aria-hidden="true"
+          />
           <div className="folder-paper">
             <div className="paper-heading">
               <span className="paper-kicker">
@@ -102,11 +110,14 @@ export function HeroScene() {
               <span className="paper-seal">CF</span>
             </div>
             <div className="headphone-art" aria-hidden="true">
+              <div className="headphone-depth" />
               <div className="headband" />
               <div className="earcup earcup-left" />
               <div className="earcup earcup-right" />
               <div className="earcup-inner earcup-inner-left" />
               <div className="earcup-inner earcup-inner-right" />
+              <span className="headphone-highlight headphone-highlight-left" />
+              <span className="headphone-highlight headphone-highlight-right" />
               <span className="art-sheen" />
             </div>
             <div className="paper-title">
@@ -118,6 +129,9 @@ export function HeroScene() {
               <span>REPORTED TODAY</span>
               <span>FILED / 09:42 AM</span>
             </div>
+          </div>
+          <div className="paper-clip" aria-hidden="true">
+            <span />
           </div>
           <div className="folder-side" />
         </motion.div>

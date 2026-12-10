@@ -12,6 +12,14 @@ import {
 } from "firebase/auth";
 
 let clientAuth: Auth | null = null;
+export type DemoPersonaKey = "owner" | "finder" | "desk";
+export const DEMO_PERSONAS: Record<DemoPersonaKey, { name: string; token: string; email: string }> = {
+  owner: { name: "Maya Rao", token: "demo-owner", email: "maya.rao@smru.in" },
+  finder: { name: "Alex Chen", token: "demo-finder", email: "alex.chen@smru.in" },
+  desk: { name: "Desk Officer", token: "demo-desk", email: "desk@smru.in" },
+};
+const DEMO_PERSONA_KEY = "casefile-demo-persona";
+const DEMO_PERSONA_EVENT = "casefile-demo-persona-changed";
 export const COLLEGE_EMAIL_DOMAIN = (
   process.env.NEXT_PUBLIC_COLLEGE_EMAIL_DOMAIN ?? "smru.in"
 ).replace(/^@/, "");
@@ -33,6 +41,46 @@ export function getFirebaseAuth(): Auth | null {
   const app = getApps().length ? getApp() : initializeApp(config);
   clientAuth = getAuth(app);
   return clientAuth;
+}
+
+export function isDemoModeAvailable(): boolean {
+  return process.env.NODE_ENV === "development" && getFirebaseAuth() === null;
+}
+
+export function getDemoPersona(): DemoPersonaKey | null {
+  if (typeof window === "undefined" || !isDemoModeAvailable()) return null;
+  try {
+    const value = window.sessionStorage.getItem(DEMO_PERSONA_KEY);
+    return value === "owner" || value === "finder" || value === "desk" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setDemoPersona(persona: DemoPersonaKey): void {
+  if (!isDemoModeAvailable()) return;
+  try {
+    window.sessionStorage.setItem(DEMO_PERSONA_KEY, persona);
+    window.dispatchEvent(new Event(DEMO_PERSONA_EVENT));
+  } catch {
+    throw new Error("Demo mode could not start because session storage is unavailable.");
+  }
+}
+
+export function clearDemoPersona(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(DEMO_PERSONA_KEY);
+    window.dispatchEvent(new Event(DEMO_PERSONA_EVENT));
+  } catch {
+    // The live Firebase account remains available if browser storage is disabled.
+  }
+}
+
+export function subscribeToDemoPersona(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  window.addEventListener(DEMO_PERSONA_EVENT, onChange);
+  return () => window.removeEventListener(DEMO_PERSONA_EVENT, onChange);
 }
 
 export async function signInWithGoogle(): Promise<void> {
@@ -124,5 +172,7 @@ export function rememberedCollegeEmail(): string {
 
 export async function getBearerToken(): Promise<string> {
   const token = await getFirebaseAuth()?.currentUser?.getIdToken();
-  return token ?? "demo-member";
+  if (token) return token;
+  const persona = getDemoPersona();
+  return persona ? DEMO_PERSONAS[persona].token : "demo-member";
 }
