@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { AuthGate } from "@/components/auth-gate";
 import { getBearerToken } from "@/lib/firebase";
 
 type ClaimQuestion = { id: string; text: string };
@@ -36,7 +37,7 @@ async function responseError(response: Response): Promise<string> {
   }
 }
 
-export default function ClaimPage() {
+function ClaimWorkspace() {
   const params = useParams<{ id: string }>();
   const leadId = params.id;
   const [claim, setClaim] = useState<ClaimStart | null>(null);
@@ -149,4 +150,8 @@ export default function ClaimPage() {
       </div>
     </main></div>
   );
+}
+
+export default function ClaimPage() {
+  return <AuthGate><ClaimWorkspace /></AuthGate>;
 }

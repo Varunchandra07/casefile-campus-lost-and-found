@@ -32,7 +32,7 @@ export default function CompleteCollegeSignInPage() {
         window.history.replaceState({}, document.title, "/auth/complete");
         if (active) {
           setMessage("College email verified. Opening your CaseFile...");
-          window.setTimeout(() => router.replace("/"), 900);
+          window.setTimeout(() => router.replace("/cases"), 900);
         }
       } catch (reason) {
         if (active) {
@@ -79,7 +79,7 @@ export default function CompleteCollegeSignInPage() {
       await completeCollegeEmailSignIn(email, window.location.href);
       window.history.replaceState({}, document.title, "/auth/complete");
       setMessage("College email verified. Opening your CaseFile...");
-      window.setTimeout(() => router.replace("/"), 900);
+      window.setTimeout(() => router.replace("/cases"), 900);
     } catch (reason) {
       setError(
         reason instanceof Error

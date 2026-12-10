@@ -7,22 +7,24 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
-  BriefcaseBusiness,
+  Bot,
   Check,
   Clock3,
+  EyeOff,
   FileSearch,
-  KeyRound,
+  Fingerprint,
   MapPin,
   Plus,
   ShieldCheck,
   Sparkles,
-  Wallet,
 } from "lucide-react";
 import { CaseFileCard } from "@/components/case-file-card";
 import { HeroScene } from "@/components/hero-scene";
 import { MetricCard } from "@/components/metric-card";
 import { SiteHeader } from "@/components/site-header";
 import { DetectiveNotebook } from "@/components/detective-notebook";
+import { ItemPhoto } from "@/components/item-photo";
+import { RecoveryWalkthrough } from "@/components/recovery-walkthrough";
 import { CASE_FILES } from "@/lib/mock-data";
 import {
   DEMO_PERSONAS,
@@ -44,14 +46,6 @@ const DEMO_ENTRY_ROUTES: Record<DemoPersonaKey, string> = {
   finder: "/browse?kind=found",
   desk: "/desk",
 };
-
-function RecentItemIcon({ category }: { category: string }) {
-  const normalized = category.toLowerCase();
-  if (normalized.includes("wallet")) return <Wallet size={24} />;
-  if (normalized.includes("key")) return <KeyRound size={24} />;
-  if (normalized.includes("electronic")) return <Sparkles size={24} />;
-  return <BriefcaseBusiness size={24} />;
-}
 
 export function HomeDashboard() {
   const router = useRouter();
@@ -231,8 +225,10 @@ export function HomeDashboard() {
           <div className="recent-board-grid">
             {recentItems.map((item) => (
               <Link href="/browse" className="recent-board-card" key={item.id}>
-                <span className={`recent-board-icon ${item.kind}`}>
-                  <RecentItemIcon category={item.category} />
+                <span
+                  className={`recent-board-icon ${item.kind} item-photo-thumb`}
+                >
+                  <ItemPhoto compact title={item.title} />
                 </span>
                 <span className="recent-board-copy">
                   <small>
@@ -247,6 +243,79 @@ export function HomeDashboard() {
                 <ArrowUpRight className="recent-board-arrow" size={15} />
               </Link>
             ))}
+          </div>
+        </section>
+
+        <section
+          className="trust-feature-section"
+          aria-labelledby="trust-features-title"
+        >
+          <div className="trust-feature-heading">
+            <div>
+              <div className="section-kicker">A THOUGHTFUL WAY HOME</div>
+              <h2 id="trust-features-title">
+                A better ending, built into every step.
+              </h2>
+            </div>
+            <p>
+              CaseFile connects the right clues while keeping personal details
+              out of public view.
+            </p>
+          </div>
+          <div className="trust-feature-grid">
+            <article className="trust-feature-card">
+              <span className="trust-feature-icon">
+                <EyeOff size={19} />
+              </span>
+              <small>01 · PRIVATE BY DEFAULT</small>
+              <h3>Show the item, protect the person.</h3>
+              <p>
+                Public files keep personal descriptions and owner-only clues
+                private, so a match can’t be claimed from a photo alone.
+              </p>
+            </article>
+            <article className="trust-feature-card feature-highlight">
+              <span className="trust-feature-icon">
+                <Fingerprint size={19} />
+              </span>
+              <small>02 · CLUES CONNECT</small>
+              <h3>AI helps the right files meet.</h3>
+              <p>
+                CaseFile compares item details, photos, campus zones, and
+                timing, then shows why a Lead surfaced for review.
+              </p>
+            </article>
+            <article className="trust-feature-card">
+              <span className="trust-feature-icon">
+                <ShieldCheck size={19} />
+              </span>
+              <small>03 · SAFE HANDOVER</small>
+              <h3>Only the owner can close the case.</h3>
+              <p>
+                Private verification happens before the desk issues a temporary
+                pickup code for the real-world return.
+              </p>
+            </article>
+          </div>
+          <div className="detective-cta">
+            <span className="detective-cta-icon">
+              <Bot size={18} />
+            </span>
+            <span>
+              <strong>Have a question about campus activity?</strong>
+              <small>
+                Ask the detective to check recent files or public campus
+                information.
+              </small>
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event("casefile:open-ai"))
+              }
+            >
+              Ask CaseFile AI <ArrowUpRight size={15} />
+            </button>
           </div>
         </section>
 
@@ -279,21 +348,7 @@ export function HomeDashboard() {
           </div>
           <DetectiveNotebook />
         </section>
-        <section className="how-strip">
-          <span>HOW IT WORKS</span>
-          <div>
-            <b>01</b> Report the missing piece
-          </div>
-          <ArrowRight size={14} />
-          <div>
-            <b>02</b> Agents connect the clues
-          </div>
-          <ArrowRight size={14} />
-          <div>
-            <b>03</b> Verify, collect, close the case
-          </div>
-          <MapPin size={15} className="how-pin" />
-        </section>
+        <RecoveryWalkthrough />
       </main>
       <footer className="site-footer">
         <Link href="/" className="footer-brand">

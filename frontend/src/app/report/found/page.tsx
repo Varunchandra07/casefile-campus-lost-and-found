@@ -1,5 +1,10 @@
 import { ReportWizard } from "@/components/report-wizard";
+import { AuthGate } from "@/components/auth-gate";
 
 export default function FoundReportPage() {
-  return <ReportWizard kind="found" />;
+  return (
+    <AuthGate>
+      <ReportWizard kind="found" />
+    </AuthGate>
+  );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
@@ -22,7 +23,6 @@ import {
   type DemoPersonaKey,
 } from "@/lib/firebase";
 import { NotificationBell } from "@/components/notification-bell";
-import { AuthDialog } from "@/components/auth-dialog";
 
 const navItems = [
   { label: "Overview", href: "/" },
@@ -34,11 +34,11 @@ const navItems = [
 type ThemeMode = "light" | "dark";
 
 export function SiteHeader() {
+  const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [demoPersona, setDemoPersona] = useState<DemoPersonaKey | null>(null);
   const [authMessage, setAuthMessage] = useState("");
-  const [authOpen, setAuthOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>("light");
 
@@ -81,7 +81,7 @@ export function SiteHeader() {
       }
     } else if (demoPersona) {
       clearDemoPersona();
-    } else setAuthOpen(true);
+    } else router.push("/login");
   }
 
   function toggleTheme() {
@@ -184,6 +184,11 @@ export function SiteHeader() {
           <Link href="/report/lost" onClick={() => setMobileOpen(false)}>
             Report lost
           </Link>
+          {!user && !demoPersona && (
+            <Link href="/login" onClick={() => setMobileOpen(false)}>
+              Sign in
+            </Link>
+          )}
         </nav>
       )}
       {authMessage && (
@@ -191,7 +196,6 @@ export function SiteHeader() {
           {authMessage}
         </span>
       )}
-      {authOpen && <AuthDialog onClose={() => setAuthOpen(false)} />}
     </header>
   );
 }

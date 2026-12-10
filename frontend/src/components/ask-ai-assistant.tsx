@@ -55,6 +55,12 @@ export function AskAiAssistant() {
   }, [open]);
 
   useEffect(() => {
+    const openAssistant = () => setOpen(true);
+    window.addEventListener("casefile:open-ai", openAssistant);
+    return () => window.removeEventListener("casefile:open-ai", openAssistant);
+  }, []);
+
+  useEffect(() => {
     if (listRef.current)
       listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages, sending]);

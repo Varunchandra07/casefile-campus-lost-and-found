@@ -4,19 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownWideNarrow,
-  BriefcaseBusiness,
   Clock3,
-  Droplets,
-  Headphones,
-  KeyRound,
   MapPin,
   RotateCcw,
   Search,
   ShieldCheck,
-  Glasses,
-  Wallet,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { ItemPhoto } from "@/components/item-photo";
 import {
   SAMPLE_PUBLIC_ITEMS,
   fetchPublicBoard,
@@ -33,19 +28,6 @@ function relativeTime(value: string): string {
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
   return hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
-}
-
-function ItemIcon({ category }: { category: string }) {
-  const normalized = category.toLowerCase();
-  if (normalized.includes("key")) return <KeyRound aria-hidden="true" />;
-  if (normalized.includes("wallet")) return <Wallet aria-hidden="true" />;
-  if (normalized.includes("drink") || normalized.includes("bottle"))
-    return <Droplets aria-hidden="true" />;
-  if (normalized.includes("electronic") || normalized.includes("audio"))
-    return <Headphones aria-hidden="true" />;
-  if (normalized.includes("accessor") || normalized.includes("glass"))
-    return <Glasses aria-hidden="true" />;
-  return <BriefcaseBusiness aria-hidden="true" />;
 }
 
 export default function BrowsePage() {
@@ -285,8 +267,8 @@ export default function BrowsePage() {
                 </div>
                 <div className="public-object-stage" aria-hidden="true">
                   <div className="object-halo" />
-                  <div className="public-object">
-                    <ItemIcon category={item.category} />
+                  <div className="public-object-photo">
+                    <ItemPhoto title={item.title} />
                   </div>
                   <span className="object-shadow" />
                   <span className="object-kind-stamp">

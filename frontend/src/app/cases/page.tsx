@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Plus, Search } from "lucide-react";
 import { CaseFileCard, type CaseFile } from "@/components/case-file-card";
 import { SiteHeader } from "@/components/site-header";
+import { AuthGate } from "@/components/auth-gate";
 import { CASE_FILES } from "@/lib/mock-data";
 import { getBearerToken } from "@/lib/firebase";
 
@@ -49,7 +50,7 @@ function fromApi(item: ApiItem): CaseFile {
   };
 }
 
-export default function CasesPage() {
+function CasesWorkspace() {
   const [files, setFiles] = useState<CaseFile[]>(CASE_FILES);
   const [activeTab, setActiveTab] = useState<
     "all" | "cases" | "evidence" | "closed"
@@ -230,5 +231,13 @@ export default function CasesPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function CasesPage() {
+  return (
+    <AuthGate>
+      <CasesWorkspace />
+    </AuthGate>
   );
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, ArrowUpRight, Check, Clock3, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { AuthGate } from "@/components/auth-gate";
 import { getFirebaseAuth } from "@/lib/firebase";
 
 type DeskStats = { items_in_care: number; awaiting_pickup: number; claims_needing_review: number; returns_completed: number };
@@ -38,7 +39,7 @@ function emptyData(): DeskData {
   return { stats: EMPTY_STATS, queue: [], handovers: [], flags: [] };
 }
 
-export default function DeskPage() {
+function DeskWorkspace() {
   const [data, setData] = useState<DeskData>(emptyData);
   const [search, setSearch] = useState("");
   const [handoverId, setHandoverId] = useState("");
@@ -134,4 +135,8 @@ export default function DeskPage() {
       <div className="desk-footer-note"><Check size={14} /> A Lead is never proof of ownership. Verify the one-time code before handing over an item.</div>
     </main></div>
   );
+}
+
+export default function DeskPage() {
+  return <AuthGate><DeskWorkspace /></AuthGate>;
 }

@@ -1,21 +1,36 @@
 "use client";
 
-import type { Auth, UserCredential } from "firebase/auth";
+import type { Auth, ConfirmationResult, UserCredential } from "firebase/auth";
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
+  EmailAuthProvider,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   isSignInWithEmailLink,
+  linkWithCredential,
+  RecaptchaVerifier,
   sendSignInLinkToEmail,
+  signInWithPhoneNumber,
   signInWithEmailLink,
   signInWithPopup,
+  signInWithRedirect,
 } from "firebase/auth";
 
 let clientAuth: Auth | null = null;
+const FIREBASE_CONFIG_MISSING =
+  "Firebase is not connected to this preview yet. Add the Firebase web app settings to frontend/.env.local, then restart the site.";
 export type DemoPersonaKey = "owner" | "finder" | "desk";
-export const DEMO_PERSONAS: Record<DemoPersonaKey, { name: string; token: string; email: string }> = {
+export const DEMO_PERSONAS: Record<
+  DemoPersonaKey,
+  { name: string; token: string; email: string }
+> = {
   owner: { name: "Maya Rao", token: "demo-owner", email: "maya.rao@smru.in" },
-  finder: { name: "Alex Chen", token: "demo-finder", email: "alex.chen@smru.in" },
+  finder: {
+    name: "Alex Chen",
+    token: "demo-finder",
+    email: "alex.chen@smru.in",
+  },
   desk: { name: "Desk Officer", token: "demo-desk", email: "desk@smru.in" },
 };
 const DEMO_PERSONA_KEY = "casefile-demo-persona";
@@ -31,6 +46,10 @@ function firebaseConfig() {
   const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID;
   if (!apiKey || !authDomain || !projectId || !appId) return null;
   return { apiKey, authDomain, projectId, appId };
+}
+
+export function isFirebaseConfigured(): boolean {
+  return firebaseConfig() !== null;
 }
 
 export function getFirebaseAuth(): Auth | null {
@@ -51,7 +70,9 @@ export function getDemoPersona(): DemoPersonaKey | null {
   if (typeof window === "undefined" || !isDemoModeAvailable()) return null;
   try {
     const value = window.sessionStorage.getItem(DEMO_PERSONA_KEY);
-    return value === "owner" || value === "finder" || value === "desk" ? value : null;
+    return value === "owner" || value === "finder" || value === "desk"
+      ? value
+      : null;
   } catch {
     return null;
   }
@@ -63,7 +84,9 @@ export function setDemoPersona(persona: DemoPersonaKey): void {
     window.sessionStorage.setItem(DEMO_PERSONA_KEY, persona);
     window.dispatchEvent(new Event(DEMO_PERSONA_EVENT));
   } catch {
-    throw new Error("Demo mode could not start because session storage is unavailable.");
+    throw new Error(
+      "Demo mode could not start because session storage is unavailable.",
+    );
   }
 }
 
@@ -85,17 +108,59 @@ export function subscribeToDemoPersona(onChange: () => void): () => void {
 
 export async function signInWithGoogle(): Promise<void> {
   const auth = getFirebaseAuth();
-  if (!auth)
-    throw new Error("Google sign-in is not configured for this preview.");
+  if (!auth) throw new Error(FIREBASE_CONFIG_MISSING);
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ hd: COLLEGE_EMAIL_DOMAIN });
-  const credential = await signInWithPopup(auth, provider);
+  let credential: UserCredential | null = null;
+  try {
+    credential = await signInWithPopup(auth, provider);
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    if (
+      code !== "auth/popup-blocked" &&
+      code !== "auth/operation-not-supported-in-this-environment"
+    )
+      throw error;
+    await signInWithRedirect(auth, provider);
+    return;
+  }
   if (!isCollegeEmail(credential.user.email)) {
     await auth.signOut();
     throw new Error(
       `Use your verified @${COLLEGE_EMAIL_DOMAIN} college account.`,
     );
   }
+}
+
+export async function completeGoogleSignInRedirect(): Promise<boolean> {
+  const auth = getFirebaseAuth();
+  if (!auth) return false;
+  const credential = await getRedirectResult(auth);
+  if (!credential) return false;
+  if (!isCollegeEmail(credential.user.email)) {
+    await auth.signOut();
+    throw new Error(
+      `Use your verified @${COLLEGE_EMAIL_DOMAIN} college account.`,
+    );
+  }
+  return true;
+}
+
+export function createPhoneRecaptchaVerifier(
+  container: HTMLElement,
+): RecaptchaVerifier {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new Error(FIREBASE_CONFIG_MISSING);
+  return new RecaptchaVerifier(auth, container, { size: "invisible" });
+}
+
+export async function sendPhoneVerificationCode(
+  phoneNumber: string,
+  verifier: RecaptchaVerifier,
+): Promise<ConfirmationResult> {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new Error(FIREBASE_CONFIG_MISSING);
+  return signInWithPhoneNumber(auth, phoneNumber, verifier);
 }
 
 export function isCollegeEmail(email: string | null | undefined): boolean {
@@ -111,7 +176,7 @@ export function isCollegeEmail(email: string | null | undefined): boolean {
 export async function sendCollegeEmailSignInLink(email: string): Promise<void> {
   const auth = getFirebaseAuth();
   const normalizedEmail = email.trim().toLowerCase();
-  if (!auth) throw new Error("Email sign-in is not configured for this site.");
+  if (!auth) throw new Error(FIREBASE_CONFIG_MISSING);
   if (!isCollegeEmail(normalizedEmail)) {
     throw new Error(
       `Enter your college address ending in @${COLLEGE_EMAIL_DOMAIN}.`,
@@ -142,7 +207,7 @@ export async function completeCollegeEmailSignIn(
 ): Promise<UserCredential> {
   const auth = getFirebaseAuth();
   const normalizedEmail = email.trim().toLowerCase();
-  if (!auth) throw new Error("Email sign-in is not configured for this site.");
+  if (!auth) throw new Error(FIREBASE_CONFIG_MISSING);
   if (!isCollegeEmail(normalizedEmail)) {
     throw new Error(
       `Enter your college address ending in @${COLLEGE_EMAIL_DOMAIN}.`,
@@ -153,7 +218,14 @@ export async function completeCollegeEmailSignIn(
       "This sign-in link is invalid or has expired. Request a new one.",
     );
   }
-  const credential = await signInWithEmailLink(auth, normalizedEmail, link);
+  const currentUser = auth.currentUser;
+  const phoneOnlyUser = currentUser?.phoneNumber && !currentUser.email;
+  const credential = phoneOnlyUser
+    ? await linkWithCredential(
+        currentUser,
+        EmailAuthProvider.credentialWithLink(normalizedEmail, link),
+      )
+    : await signInWithEmailLink(auth, normalizedEmail, link);
   try {
     window.sessionStorage.removeItem("casefile-email-link-address");
   } catch {

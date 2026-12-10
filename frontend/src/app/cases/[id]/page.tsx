@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { AuthGate } from "@/components/auth-gate";
 import { CASE_FILES } from "@/lib/mock-data";
 import { getBearerToken } from "@/lib/firebase";
 import type { CaseFile } from "@/components/case-file-card";
@@ -71,13 +72,14 @@ function fileFromApi(item: ApiItem): CaseFile {
   };
 }
 
-export default function CaseDetailPage() {
+function CaseDetailWorkspace() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const [file, setFile] = useState<CaseFile>(
     CASE_FILES.find((item) => item.id === id) ?? CASE_FILES[0],
   );
   const [lead, setLead] = useState<Lead | null>(null);
+  const [caseStage, setCaseStage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -101,6 +103,15 @@ export default function CaseDetailPage() {
             : [];
           if (active) {
             setFile(fileFromApi(item));
+            setCaseStage(
+              item.status === "closed" || item.status === "returned"
+                ? 3
+                : item.status === "claimed"
+                  ? 2
+                  : item.status === "matched"
+                    ? 1
+                    : 0,
+            );
             setLead(leads[0] ?? null);
           }
         }
@@ -164,6 +175,31 @@ export default function CaseDetailPage() {
                 ? "This Evidence is part of the campus detective network. Private ownership clues remain hidden."
                 : "Your Case is being checked against nearby Evidence. A Lead is only a possibility until ownership is verified."}
             </p>
+            <ol className="case-progress-timeline" aria-label="Case progress">
+              {[
+                { title: "Reported", note: "File opened" },
+                { title: "Lead found", note: "Clues compared" },
+                { title: "Verified", note: "Owner confirmed" },
+                { title: "Returned", note: "Handed over safely" },
+              ].map((step, index) => (
+                <li
+                  key={step.title}
+                  className={`${index <= caseStage ? "is-done" : ""} ${index === caseStage ? "is-active" : ""}`}
+                >
+                  <span className="timeline-dot">
+                    {index < caseStage ? (
+                      <Check size={11} />
+                    ) : (
+                      String(index + 1).padStart(2, "0")
+                    )}
+                  </span>
+                  <span className="timeline-copy">
+                    <strong>{step.title}</strong>
+                    <small>{step.note}</small>
+                  </span>
+                </li>
+              ))}
+            </ol>
             <div className="detail-facts">
               <div>
                 <MapPin size={16} />
@@ -287,5 +323,13 @@ export default function CaseDetailPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function CaseDetailPage() {
+  return (
+    <AuthGate>
+      <CaseDetailWorkspace />
+    </AuthGate>
   );
 }
