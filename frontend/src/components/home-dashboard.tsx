@@ -77,6 +77,8 @@ export function HomeDashboard() {
   }, []);
 
   useEffect(() => {
+    // Demo availability depends on Firebase initialized in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDemoAvailable(isDemoModeAvailable());
     void refreshCampusFeed();
     const timer = window.setInterval(() => void refreshCampusFeed(), 20_000);

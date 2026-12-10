@@ -45,6 +45,8 @@ export function SiteHeader() {
   useEffect(() => {
     try {
       const savedTheme = window.localStorage.getItem("casefile-theme");
+      // Theme preference is browser storage and is unavailable during SSR.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
     } catch {
       // The default light theme remains available without browser storage.

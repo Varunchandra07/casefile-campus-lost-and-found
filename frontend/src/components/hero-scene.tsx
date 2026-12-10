@@ -160,7 +160,7 @@ export function HeroScene() {
         </span>
       </motion.div>
       <div className="scene-caption">
-        <Sparkles size={13} /> YOUR DETECTIVE'S DESK <span>/</span> LIVE
+        <Sparkles size={13} /> YOUR DETECTIVE&apos;S DESK <span>/</span> LIVE
         INVESTIGATION
       </div>
     </div>

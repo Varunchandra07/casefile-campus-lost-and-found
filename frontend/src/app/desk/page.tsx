@@ -62,6 +62,8 @@ function DeskWorkspace() {
 
   useEffect(() => {
     let active = true;
+    // Initial fetch updates the view when the desk API responds.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh().catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : "The desk queue is unavailable.");
     }).finally(() => { if (active) setLoading(false); });
@@ -114,7 +116,7 @@ function DeskWorkspace() {
 
         <aside className="desk-side-stack">
           <section className="desk-panel">
-            <div className="section-kicker">VERIFIED OWNERS ONLY</div><h2>Confirm a handover</h2><p>Check the owner's one-time code in person before marking a return complete.</p>
+            <div className="section-kicker">VERIFIED OWNERS ONLY</div><h2>Confirm a handover</h2><p>Check the owner&apos;s one-time code in person before marking a return complete.</p>
             <div className="handover-pending-list"><strong>Awaiting collection <span>{data.handovers.length.toString().padStart(2, "0")}</span></strong>
               {data.handovers.length === 0 ? <small>No verified pickup is waiting right now.</small> : data.handovers.map((item) => <button key={item.id} type="button" className={`pending-handover ${handoverId === item.id ? "selected" : ""}`} onClick={() => setHandoverId(item.id)}><span><b>{item.case_number}</b><i>{item.item_title}</i></span><ArrowRight size={14} /></button>)}
             </div>

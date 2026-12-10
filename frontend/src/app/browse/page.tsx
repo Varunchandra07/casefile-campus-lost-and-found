@@ -53,6 +53,8 @@ export default function BrowsePage() {
 
   useEffect(() => {
     const initialKind = new URLSearchParams(window.location.search).get("kind");
+    // The initial filter comes from the browser URL after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (initialKind === "lost" || initialKind === "found") setKind(initialKind);
     void refresh();
     const timer = window.setInterval(() => void refresh(), 20_000);

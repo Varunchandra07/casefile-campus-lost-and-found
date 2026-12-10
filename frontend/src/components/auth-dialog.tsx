@@ -77,6 +77,8 @@ export function AuthDialog({
   useEffect(() => {
     let active = true;
     const auth = getFirebaseAuth();
+    // Provider readiness is read from the browser Firebase initialization.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFirebaseConfigured(isFirebaseConfigured());
     setDemoAvailable(isDemoModeAvailable());
     const unsubscribeAuth = auth?.onAuthStateChanged((user) => {

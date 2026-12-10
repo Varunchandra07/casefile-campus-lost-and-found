@@ -23,6 +23,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const syncDemoPersona = () => setDemoPersona(getDemoPersona());
     syncDemoPersona();
+    // Demo availability depends on Firebase initialized in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDemoAvailable(isDemoModeAvailable());
     const unsubscribeDemo = subscribeToDemoPersona(syncDemoPersona);
     const auth = getFirebaseAuth();

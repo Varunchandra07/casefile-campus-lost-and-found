@@ -31,9 +31,10 @@ type AskResponse = {
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
 const QUICK_QUESTIONS = [
-  "What's been reported recently?",
-  "Give me an update on my files",
-  "Search for current campus information",
+  "Walk me through recovering a lost item",
+  "Why does this look like a possible match?",
+  "How do I verify and collect an item safely?",
+  "Show me the newest campus reports",
 ];
 
 export function AskAiAssistant() {
@@ -44,7 +45,7 @@ export function AskAiAssistant() {
     {
       role: "assistant",
       content:
-        "Ask about current CaseFile activity, your reports, or recent campus information. I refresh the live snapshot with every question.",
+        "I can guide you through a recovery, explain match signals, or check recent campus reports. Each answer uses the latest safe CaseFile snapshot.",
     },
   ]);
   const listRef = useRef<HTMLDivElement>(null);

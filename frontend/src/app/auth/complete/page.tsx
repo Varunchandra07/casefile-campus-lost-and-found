@@ -49,6 +49,8 @@ export default function CompleteCollegeSignInPage() {
     }
 
     if (!getFirebaseAuth()) {
+      // This reads browser-only auth configuration after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError("Firebase sign-in is not configured for this site.");
       setMessage("Sign-in is unavailable.");
     } else if (!isCollegeEmailSignInLink(window.location.href)) {
@@ -60,6 +62,7 @@ export default function CompleteCollegeSignInPage() {
         setEmail(remembered);
         void complete(remembered);
       } else {
+        // The link URL is browser state and only exists after hydration.
         setNeedsEmail(true);
         setMessage(
           "Confirm the college email address that received this link.",
