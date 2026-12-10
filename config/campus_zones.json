@@ -1,0 +1,14 @@
+[
+  {"id":"lib-main-1","name":"Main Library — Ground Floor","building":"Main Library","floor":"Ground","lat":12.97162,"lng":77.59456},
+  {"id":"lib-main-2","name":"Main Library — Reading Hall","building":"Main Library","floor":"2","lat":12.97168,"lng":77.59461},
+  {"id":"science-lab","name":"Science Block — Lab Wing","building":"Science Block","floor":"1","lat":12.97214,"lng":77.59522},
+  {"id":"science-lobby","name":"Science Block — Lobby","building":"Science Block","floor":"Ground","lat":12.97203,"lng":77.59509},
+  {"id":"admin-office","name":"Administration Block — Reception","building":"Administration Block","floor":"Ground","lat":12.97091,"lng":77.59388},
+  {"id":"canteen","name":"Student Centre — Canteen","building":"Student Centre","floor":"Ground","lat":12.97042,"lng":77.59534},
+  {"id":"student-lounge","name":"Student Centre — Lounge","building":"Student Centre","floor":"1","lat":12.97051,"lng":77.59541},
+  {"id":"auditorium","name":"Central Auditorium — Foyer","building":"Central Auditorium","floor":"Ground","lat":12.97108,"lng":77.59618},
+  {"id":"sports-hall","name":"Sports Complex — Indoor Hall","building":"Sports Complex","floor":"Ground","lat":12.96982,"lng":77.59647},
+  {"id":"hostel-north","name":"North Hostel — Common Room","building":"North Hostel","floor":"Ground","lat":12.97302,"lng":77.59392},
+  {"id":"hostel-south","name":"South Hostel — Reception","building":"South Hostel","floor":"Ground","lat":12.96891,"lng":77.59472},
+  {"id":"bus-gate","name":"East Gate — Bus Stop","building":"East Gate","floor":"Outdoor","lat":12.97257,"lng":77.59703}
+]

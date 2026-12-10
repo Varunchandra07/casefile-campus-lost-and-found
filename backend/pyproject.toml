@@ -1,0 +1,49 @@
+[project]
+name = "casefile-api"
+version = "0.1.0"
+description = "CaseFile campus lost and found API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.124,<1",
+  "firebase-admin>=7,<8",
+  "python-multipart>=0.0.20,<1",
+  "uvicorn[standard]>=0.38,<1",
+  "pydantic>=2.12,<3",
+  "pydantic-settings>=2.12,<3",
+  "google-adk>=1.17,<2",
+  "google-genai>=1.52,<2",
+  "google-cloud-firestore>=2.21,<3",
+  "google-cloud-storage>=3,<4",
+  "Pillow>=11.3,<12",
+  "qrcode>=8.2,<9",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28,<1",
+  "pytest>=9,<10",
+  "mypy>=1.19,<2",
+  "pytest>=9,<10",
+  "pytest-asyncio>=1.3,<2",
+  "pytest-cov>=7,<8",
+  "ruff>=0.14,<1",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["app/domain"]
