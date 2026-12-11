@@ -7,6 +7,9 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from uuid import uuid4
 
+import qrcode
+from qrcode.image.svg import SvgPathImage
+
 from app.config import Settings
 from app.domain.pickup_code import generate_pickup_code, hash_pickup_code, verify_pickup_code
 from app.schemas.agents import LeadRecord
@@ -34,6 +37,7 @@ class CoordinatorAgent:
         items: ItemRepository = repository,
         notifications: NotificationService = notification_service,
     ) -> None:
+        """Initialize CoordinatorAgent state."""
         self.settings = settings
         self.leads = leads
         self.records = records
@@ -111,9 +115,6 @@ class CoordinatorAgent:
     @staticmethod
     def _qr_payload(handover_id: str, code: str) -> str:
         """Encode the one-time handover token as a compact SVG QR data URI."""
-        import qrcode
-        from qrcode.image.svg import SvgPathImage
-
         qr = qrcode.QRCode(box_size=5, border=2, error_correction=qrcode.constants.ERROR_CORRECT_M)
         qr.add_data(json.dumps({"handover_id": handover_id, "pickup_code": code}))
         qr.make(fit=True)

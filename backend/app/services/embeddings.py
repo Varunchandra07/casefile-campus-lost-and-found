@@ -1,12 +1,31 @@
 """Multimodal Gemini embeddings and deterministic mock vectors."""
 
 import hashlib
+from itertools import pairwise
 import logging
 import re
 from math import sqrt
-from typing import Sequence
+from collections.abc import Sequence
+from typing import Protocol, cast
+
+from google import genai
+from google.genai import types
 
 logger = logging.getLogger(__name__)
+
+
+class _EmbeddingModels(Protocol):
+    """Typed surface for the embedding method in the Gen AI SDK."""
+
+    def embed_content(
+        self, *, model: str, contents: list[object], config: object
+    ) -> object: ...
+
+
+class _GeminiClient(Protocol):
+    """Typed client surface used by embedding generation."""
+
+    models: _EmbeddingModels
 
 
 def _unit_vector(values: Sequence[float], dimension: int) -> list[float]:
@@ -23,20 +42,21 @@ class MockEmbeddingClient:
     """Create stable feature-hash vectors without calling a cloud service."""
 
     def __init__(self, dimension: int = 768) -> None:
+        """Initialize MockEmbeddingClient state."""
         self.dimension = dimension
 
     def embed(self, text: str, image_bytes: bytes | None = None) -> list[float]:
         """Hash words and short phrases into a normalized vector."""
         vector = [0.0] * self.dimension
         tokens = re.findall(r"[a-z0-9]+", text.casefold())
-        tokens.extend(f"{left}_{right}" for left, right in zip(tokens, tokens[1:]))
+        tokens.extend(f"{left}_{right}" for left, right in pairwise(tuple(tokens)))
         if image_bytes:
-            digest = hashlib.sha256(image_bytes).hexdigest()
-            tokens.extend(digest[index : index + 8] for index in range(0, 64, 8))
+            image_digest = hashlib.sha256(image_bytes).hexdigest()
+            tokens.extend(image_digest[index : index + 8] for index in range(0, 64, 8))
         for token in tokens:
-            digest = hashlib.blake2s(token.encode(), digest_size=8).digest()
-            slot = int.from_bytes(digest[:4], "big") % self.dimension
-            sign = 1.0 if digest[4] % 2 else -1.0
+            token_digest = hashlib.blake2s(token.encode(), digest_size=8).digest()
+            slot = int.from_bytes(token_digest[:4], "big") % self.dimension
+            sign = 1.0 if token_digest[4] % 2 else -1.0
             vector[slot] += sign
         magnitude = sqrt(sum(value * value for value in vector)) or 1.0
         return [value / magnitude for value in vector]
@@ -51,6 +71,7 @@ class GeminiEmbeddingClient:
         dimension: int = 768,
         client: object | None = None,
     ) -> None:
+        """Initialize GeminiEmbeddingClient state."""
         self.model = model
         self.dimension = dimension
         self._client = client
@@ -58,8 +79,6 @@ class GeminiEmbeddingClient:
     def _client_instance(self) -> object:
         """Create the SDK client lazily so mock mode needs no API key."""
         if self._client is None:
-            from google import genai
-
             self._client = genai.Client()
         return self._client
 
@@ -93,13 +112,11 @@ class GeminiEmbeddingClient:
         image_bytes: bytes | None,
     ) -> list[float]:
         """Call the Gen AI SDK with text and optional normalized JPEG bytes."""
-        from google.genai import types
-
         parts: list[object] = [text]
         if image_bytes:
             parts.append(types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"))
-        client = self._client_instance()
-        models = getattr(client, "models")
+        client = cast(_GeminiClient, self._client_instance())
+        models = client.models
         response = models.embed_content(
             model=model,
             contents=parts,

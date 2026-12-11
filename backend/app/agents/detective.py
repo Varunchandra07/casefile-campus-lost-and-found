@@ -17,6 +17,8 @@ from app.services.intelligence_store import AnalyzedItem, IntelligenceStore
 from app.services.mock_ai import LeadReasonOutput, MockAIClient, VisualComparison
 from app.services.vector_index import FirestoreVectorIndex
 
+VISUAL_CANDIDATE_LIMIT = 5
+
 
 @dataclass(frozen=True)
 class ScoredCandidate:
@@ -24,6 +26,15 @@ class ScoredCandidate:
 
     candidate: AnalyzedItem
     semantic: float
+
+
+@dataclass(frozen=True)
+class DetectiveAdapters:
+    """Optional model and retrieval adapters injected into the Detective."""
+
+    structured_client: GeminiStructuredClient | None = None
+    mock_client: MockAIClient | None = None
+    vector_index: FirestoreVectorIndex | None = None
 
 
 class DetectiveAgent:
@@ -34,16 +45,16 @@ class DetectiveAgent:
         store: IntelligenceStore,
         settings: Settings,
         use_mock_ai: bool,
-        structured_client: GeminiStructuredClient | None = None,
-        mock_client: MockAIClient | None = None,
-        vector_index: FirestoreVectorIndex | None = None,
+        adapters: DetectiveAdapters | None = None,
     ) -> None:
+        """Initialize scoring and matching with the selected adapters."""
+        adapters = adapters or DetectiveAdapters()
         self.store = store
         self.settings = settings
         self.use_mock_ai = use_mock_ai
-        self.structured_client = structured_client
-        self.mock_client = mock_client or MockAIClient()
-        self.vector_index = vector_index
+        self.structured_client = adapters.structured_client
+        self.mock_client = adapters.mock_client or MockAIClient()
+        self.vector_index = adapters.vector_index
         self.weights = ScoreWeights(
             semantic=settings.semantic_weight,
             visual=settings.visual_weight,
@@ -111,13 +122,7 @@ class DetectiveAgent:
         visual: VisualComparison | None,
     ) -> list[str]:
         """Generate evidence-based explanations from only public report data."""
-        shared: list[str] = []
-        lost_attrs, found_attrs = lost.intake.attributes, found.intake.attributes
-        if lost_attrs.brand and lost_attrs.brand.casefold() == (found_attrs.brand or "").casefold():
-            shared.append(f"Both descriptions name {lost_attrs.brand}.")
-        common_colors = sorted({value.casefold() for value in lost_attrs.colors} & {value.casefold() for value in found_attrs.colors})
-        if common_colors:
-            shared.append(f"Both items are described as {', '.join(common_colors[:2])}.")
+        shared = self._shared_attribute_reasons(lost, found)
         same_zone = lost.work_item.zone_id == found.work_item.zone_id
         compatible_time = breakdown.time is not None and breakdown.time > 0
         if self.use_mock_ai:
@@ -135,6 +140,23 @@ class DetectiveAgent:
             LeadReasonOutput,
         )
         return result.reasons
+
+    @staticmethod
+    def _shared_attribute_reasons(
+        lost: AnalyzedItem, found: AnalyzedItem
+    ) -> list[str]:
+        """Describe public brand and color details shared by both reports."""
+        lost_attrs, found_attrs = lost.intake.attributes, found.intake.attributes
+        reasons = []
+        if lost_attrs.brand and lost_attrs.brand.casefold() == (found_attrs.brand or "").casefold():
+            reasons.append(f"Both descriptions name {lost_attrs.brand}.")
+        common_colors = sorted(
+            {value.casefold() for value in lost_attrs.colors}
+            & {value.casefold() for value in found_attrs.colors}
+        )
+        if common_colors:
+            reasons.append(f"Both items are described as {', '.join(common_colors[:2])}.")
+        return reasons
 
     def _score(
         self,
@@ -183,7 +205,11 @@ class DetectiveAgent:
         candidates = self._compatible_candidates(current)
         leads: list[LeadRecord] = []
         for index, match in enumerate(candidates):
-            visual = self._visual(current, match.candidate) if index < 5 else None
+            visual = (
+                self._visual(current, match.candidate)
+                if index < VISUAL_CANDIDATE_LIMIT
+                else None
+            )
             score, breakdown = self._score(current, match.candidate, visual)
             if score < self.settings.lead_threshold:
                 continue

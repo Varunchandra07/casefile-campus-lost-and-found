@@ -4,6 +4,7 @@ import json
 from collections.abc import Sequence
 
 from pydantic import BaseModel, Field
+from google.genai import types
 
 from app.agents.prompts import VERIFIER_GRADE_PROMPT, VERIFIER_QUESTIONS_PROMPT
 from app.domain.verification import claim_passes, grade_private_answer
@@ -33,6 +34,7 @@ class VerifierAgent:
         threshold: float = 0.7,
         structured_client: GeminiStructuredClient | None = None,
     ) -> None:
+        """Initialize VerifierAgent state."""
         self.use_mock_ai = use_mock_ai
         self.model = model
         self.threshold = threshold
@@ -104,6 +106,4 @@ class VerifierAgent:
         """Pass original owner photos only to the backend verifier model."""
         if not images:
             return []
-        from google.genai import types
-
         return [types.Part.from_bytes(data=image, mime_type="image/jpeg") for image in images[:3]]

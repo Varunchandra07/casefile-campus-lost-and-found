@@ -12,11 +12,12 @@ class ImageValidationError(ValueError):
 class PrivateImageStorage:
     """Store normalized image bytes privately for the current API process."""
 
-    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    allowed_types: frozenset[str] = frozenset({"image/jpeg", "image/png", "image/webp"})
     max_bytes = 5 * 1024 * 1024
     max_dimension = 1600
 
     def __init__(self) -> None:
+        """Initialize PrivateImageStorage state."""
         self._images: dict[str, list[bytes]] = {}
 
     def normalize(self, mime_type: str, image_bytes: bytes) -> bytes:

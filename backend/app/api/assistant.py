@@ -1,10 +1,10 @@
 """Authenticated, rate-limited Ask AI endpoint."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from app.agents.orchestrator import orchestrator
 from app.config import get_settings
-from app.dependencies import CurrentUser, get_current_user
+from app.dependencies import AuthenticatedUser
 from app.schemas.assistant import AssistantRequest, AssistantResponse
 from app.services.assistant import (
     AssistantRateLimitError,
@@ -22,7 +22,7 @@ assistant_service = CaseFileAssistant(
 @router.post("/assistant/ask", response_model=AssistantResponse)
 def ask_ai(
     request: AssistantRequest,
-    user: CurrentUser = Depends(get_current_user),
+    user: AuthenticatedUser,
 ) -> AssistantResponse:
     """Answer with aggregate live records and optional web-grounded sources."""
     try:

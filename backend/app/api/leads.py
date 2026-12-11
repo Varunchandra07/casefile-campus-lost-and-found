@@ -1,10 +1,10 @@
 """Authenticated, participant-scoped Lead endpoint."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
-from app.dependencies import CurrentUser, get_current_user
+from app.dependencies import AuthenticatedUser
 from app.schemas.agents import LeadRecord, LeadResponse
-from app.services.orchestrator import orchestrator
+from app.agents.orchestrator import orchestrator
 
 router = APIRouter(tags=["leads"])
 
@@ -26,7 +26,7 @@ def _safe_lead(lead: LeadRecord) -> LeadResponse:
 @router.get("/items/{item_id}/leads", response_model=list[LeadResponse])
 def list_item_leads(
     item_id: str,
-    user: CurrentUser = Depends(get_current_user),
+    user: AuthenticatedUser,
 ) -> list[LeadResponse]:
     """Return match suggestions only to the reporter who owns the item."""
     leads = orchestrator.store.leads_for_item(item_id, user.uid)

@@ -3,8 +3,11 @@
 import logging
 from datetime import UTC, datetime
 from threading import RLock
-from typing import Callable, Literal
+from typing import Literal
+from collections.abc import Callable
 from uuid import uuid4
+
+from firebase_admin import firestore, get_app, initialize_app
 
 from app.config import get_settings
 from app.schemas.agents import AgentEvent
@@ -16,8 +19,6 @@ AgentName = Literal["intake", "detective", "verifier", "coordinator"]
 
 def _write_firestore(event: AgentEvent) -> None:
     """Write one safe event using the Firebase Admin application's identity."""
-    from firebase_admin import firestore, get_app, initialize_app
-
     try:
         get_app()
     except ValueError:
@@ -39,6 +40,7 @@ class AgentEventPublisher:
     """Keep an API-local event feed and optionally mirror it into Firestore."""
 
     def __init__(self, use_mock_ai: bool, writer: EventWriter | None = None) -> None:
+        """Initialize AgentEventPublisher state."""
         self._use_mock_ai = use_mock_ai
         self._writer = writer or _write_firestore
         self._events: list[AgentEvent] = []

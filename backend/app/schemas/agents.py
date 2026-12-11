@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+NORMALIZED_BOX_COORDINATE_MAX = 1000
+
 from app.schemas.items import ItemAttributes
 
 LeadStatus = Literal["suggested", "dismissed", "verifying", "verified", "rejected"]
@@ -22,7 +24,10 @@ class RedactionBox(BaseModel):
     def validate_bounds(cls, value: list[int]) -> list[int]:
         """Reject malformed boxes before they reach image processing."""
         ymin, xmin, ymax, xmax = value
-        if not (0 <= ymin < ymax <= 1000 and 0 <= xmin < xmax <= 1000):
+        if not (
+            0 <= ymin < ymax <= NORMALIZED_BOX_COORDINATE_MAX
+            and 0 <= xmin < xmax <= NORMALIZED_BOX_COORDINATE_MAX
+        ):
             raise ValueError("box coordinates must be ordered in the 0-to-1000 range")
         return value
 

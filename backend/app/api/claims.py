@@ -1,8 +1,8 @@
 """Authenticated owner-only Interrogation endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
-from app.dependencies import CurrentUser, get_current_user
+from app.dependencies import AuthenticatedUser
 from app.schemas.workflow import AnswerResultResponse, AnswerSubmission, ClaimStartResponse
 from app.services.claim_service import ClaimWorkflowError
 from app.services.claims import claim_service
@@ -18,7 +18,7 @@ def _translate_error(error: ClaimWorkflowError) -> HTTPException:
 @router.post("/leads/{lead_id}/claims", response_model=ClaimStartResponse, status_code=201)
 def start_claim(
     lead_id: str,
-    user: CurrentUser = Depends(get_current_user),
+    user: AuthenticatedUser,
 ) -> ClaimStartResponse:
     """Start the private ownership Interrogation for the Lead's owner."""
     try:
@@ -31,7 +31,7 @@ def start_claim(
 def submit_answers(
     claim_id: str,
     submission: AnswerSubmission,
-    user: CurrentUser = Depends(get_current_user),
+    user: AuthenticatedUser,
 ) -> AnswerResultResponse:
     """Submit private answers and return only a pass/fail outcome."""
     try:

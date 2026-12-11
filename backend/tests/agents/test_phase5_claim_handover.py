@@ -1,3 +1,4 @@
+"""Tests for phase5 claim handover."""
 from datetime import UTC, datetime
 
 import pytest
@@ -8,12 +9,15 @@ from app.config import Settings
 from app.schemas.agents import LeadBreakdownSchema
 from app.schemas.items import ItemAttributes, ItemCreate, ItemKind
 from app.schemas.workflow import AnswerSubmission
-from app.services.claim_service import ClaimService
+from app.services.claim_service import ClaimService, ClaimServiceOptions
 from app.services.intelligence_store import AnalyzedItem, IntelligenceStore, IntakeWorkItem
 from app.services.mock_ai import MockAIClient
 from app.services.notifier import NotificationService
 from app.services.repository import ItemRepository
 from app.services.workflow_store import WorkflowStore
+
+EXPECTED_QUESTIONS = 3
+FINDER_KARMA_REWARD = 10
 
 
 def _report(repository: ItemRepository, kind: ItemKind, uid: str, private_detail: str = "") -> tuple[IntakeWorkItem, AnalyzedItem]:
@@ -33,6 +37,7 @@ def _report(repository: ItemRepository, kind: ItemKind, uid: str, private_detail
 
 
 def test_private_interrogation_pass_creates_hashed_code_and_closes_case() -> None:
+    """Test private interrogation pass creates hashed code and closes case."""
     items = ItemRepository()
     leads = IntelligenceStore()
     records = WorkflowStore()
@@ -52,11 +57,17 @@ def test_private_interrogation_pass_creates_hashed_code_and_closes_case() -> Non
     )
     assert created
     coordinator = CoordinatorAgent(settings, leads, records, items, notifications)
-    service = ClaimService(leads, records, VerifierAgent(True, ""), coordinator, items)
+    service = ClaimService(
+        leads,
+        records,
+        VerifierAgent(True, ""),
+        coordinator,
+        ClaimServiceOptions(items=items),
+    )
 
     started = service.start(lead.id, "claim-owner")
     assert started.status == "pending"
-    assert len(started.questions) == 3
+    assert len(started.questions) == EXPECTED_QUESTIONS
     assert "tiny star" not in str(started.model_dump()).casefold()
     assert "grades" not in started.model_dump()
     answers = {question.id: "A tiny star sticker is under the left cushion" for question in started.questions}
@@ -73,12 +84,13 @@ def test_private_interrogation_pass_creates_hashed_code_and_closes_case() -> Non
         coordinator.confirm_handover(stored.id, wrong_code, "desk-officer")
     confirmed_at = coordinator.confirm_handover(stored.id, outcome.handover.pickup_code, "desk-officer")
     assert confirmed_at.tzinfo is not None
-    assert items.karma_for_user("claim-finder") == 10
+    assert items.karma_for_user("claim-finder") == FINDER_KARMA_REWARD
     assert items.get(lost_work.item_id).status.value == "closed"
     assert items.get(found_work.item_id).status.value == "closed"
 
 
 def test_finder_cannot_start_interrogation() -> None:
+    """Test finder cannot start interrogation."""
     items = ItemRepository()
     leads = IntelligenceStore()
     records = WorkflowStore()
@@ -93,7 +105,13 @@ def test_finder_cannot_start_interrogation() -> None:
         ["Compatible category and item traits.", "The reports are temporally compatible."],
     )
     coordinator = CoordinatorAgent(Settings(use_mock_ai=True), leads, records, items, NotificationService(True))
-    service = ClaimService(leads, records, VerifierAgent(True, ""), coordinator, items)
+    service = ClaimService(
+        leads,
+        records,
+        VerifierAgent(True, ""),
+        coordinator,
+        ClaimServiceOptions(items=items),
+    )
 
     with pytest.raises(ValueError, match="Only the Case owner"):
         service.start(lead.id, "finder-user")

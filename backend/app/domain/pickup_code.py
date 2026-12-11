@@ -12,7 +12,7 @@ def generate_pickup_code() -> str:
 
 def hash_pickup_code(code: str, salt: str) -> str:
     """Return a salted SHA-256 digest suitable for persistent storage."""
-    return hashlib.sha256(f"{salt}:{code}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{salt}:{code}".encode()).hexdigest()
 
 
 def verify_pickup_code(code: str, salt: str, expected_hash: str) -> bool:

@@ -72,6 +72,7 @@ class IntelligenceStore:
     """Keep mock-mode agent data isolated from public API projections."""
 
     def __init__(self) -> None:
+        """Initialize IntelligenceStore state."""
         self._pending: dict[str, IntakeWorkItem] = {}
         self._analyzed: dict[str, AnalyzedItem] = {}
         self._leads: dict[str, LeadRecord] = {}

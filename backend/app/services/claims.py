@@ -4,7 +4,7 @@ from app.agents.coordinator import CoordinatorAgent
 from app.agents.orchestrator import orchestrator
 from app.agents.verifier import VerifierAgent
 from app.config import get_settings
-from app.services.claim_service import ClaimService
+from app.services.claim_service import ClaimService, ClaimServiceOptions
 from app.services.intelligence_store import IntelligenceStore
 from app.services.notifier import notification_service
 from app.services.repository import ItemRepository, repository
@@ -27,7 +27,11 @@ def create_claim_service(
         settings.verification_threshold,
     )
     return ClaimService(
-        leads, records, verifier, coordinator, items, settings.max_claim_attempts
+        leads,
+        records,
+        verifier,
+        coordinator,
+        ClaimServiceOptions(items=items, max_attempts=settings.max_claim_attempts),
     )
 
 

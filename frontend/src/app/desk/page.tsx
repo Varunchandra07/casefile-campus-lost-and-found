@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Check, Clock3, Search, ShieldAlert, ShieldChe
 import { SiteHeader } from "@/components/site-header";
 import { AuthGate } from "@/components/auth-gate";
 import { getFirebaseAuth } from "@/lib/firebase";
+import { readApiError } from "@/lib/api";
 
 type DeskStats = { items_in_care: number; awaiting_pickup: number; claims_needing_review: number; returns_completed: number };
 type QueueItem = { id: string; case_number: string; title: string; kind: "lost" | "found"; status: string; created_at: string };
@@ -29,8 +30,7 @@ async function request<T>(path: string, token: string, init: RequestInit = {}): 
     headers,
   });
   if (!response.ok) {
-    const body = await response.json().catch(() => ({})) as { error?: { message?: string }; detail?: string };
-    throw new Error(body.error?.message ?? body.detail ?? "Desk data could not be loaded.");
+    throw new Error(await readApiError(response, "Desk data could not be loaded."));
   }
   return await response.json() as T;
 }

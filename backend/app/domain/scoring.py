@@ -65,20 +65,29 @@ def _jaccard(left: set[str], right: set[str]) -> float:
     return len(left & right) / len(left | right)
 
 
-def attribute_similarity(left: ItemAttributes, right: ItemAttributes) -> float | None:
-    """Compare safe public brand, model, color, and visible-text attributes."""
-    comparisons: list[tuple[float, float]] = []
-    for first, second, weight in (
-        (left.brand, right.brand, 0.35),
-        (left.model, right.model, 0.25),
-        (left.visible_text, right.visible_text, 0.10),
-    ):
-        if first and second:
-            comparisons.append((float(first.casefold() == second.casefold()), weight))
+def _attribute_comparisons(
+    left: ItemAttributes, right: ItemAttributes
+) -> list[tuple[float, float]]:
+    """Collect available weighted comparisons for public item attributes."""
+    comparisons = [
+        (float(first.casefold() == second.casefold()), weight)
+        for first, second, weight in (
+            (left.brand, right.brand, 0.35),
+            (left.model, right.model, 0.25),
+            (left.visible_text, right.visible_text, 0.10),
+        )
+        if first and second
+    ]
     if left.colors and right.colors:
         colors_a = {color.casefold() for color in left.colors}
         colors_b = {color.casefold() for color in right.colors}
         comparisons.append((_jaccard(colors_a, colors_b), 0.30))
+    return comparisons
+
+
+def attribute_similarity(left: ItemAttributes, right: ItemAttributes) -> float | None:
+    """Compare safe public brand, model, color, and visible-text attributes."""
+    comparisons = _attribute_comparisons(left, right)
     if not comparisons:
         return None
     weighted = sum(value * weight for value, weight in comparisons)

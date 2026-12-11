@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { getBearerToken } from "@/lib/firebase";
+import { parseApiError } from "@/lib/api";
 
 type ChatRole = "user" | "assistant";
 type Citation = { title: string; url: string };
@@ -93,10 +94,7 @@ export function AskAiAssistant() {
       const payload = (await response.json()) as
         AskResponse | { error?: { message?: string } };
       if (!response.ok) {
-        const message = "error" in payload ? payload.error?.message : undefined;
-        throw new Error(
-          message ?? "Ask AI couldn't respond. Please try again.",
-        );
+        throw new Error(parseApiError(payload, "Ask AI couldn't respond. Please try again."));
       }
       const answer = payload as AskResponse;
       setMessages((current) => [

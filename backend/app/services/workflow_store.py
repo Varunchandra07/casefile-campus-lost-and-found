@@ -10,6 +10,7 @@ class WorkflowStore:
     """Hold claim and handover records for local mock-mode workflows."""
 
     def __init__(self) -> None:
+        """Initialize WorkflowStore state."""
         self._claims: dict[str, ClaimRecord] = {}
         self._handovers: dict[str, HandoverRecord] = {}
         self._lock = RLock()

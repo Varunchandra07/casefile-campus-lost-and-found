@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, ShieldCheck, Sparkle
 import { SiteHeader } from "@/components/site-header";
 import { AuthGate } from "@/components/auth-gate";
 import { getBearerToken } from "@/lib/firebase";
+import { readApiError } from "@/lib/api";
 
 type ClaimQuestion = { id: string; text: string };
 type ClaimStart = {
@@ -28,15 +29,6 @@ type AnswerResult = {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
 
-async function responseError(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { error?: { message?: string }; detail?: string };
-    return payload.error?.message ?? payload.detail ?? "We could not complete this request.";
-  } catch {
-    return "We could not complete this request. Please try again.";
-  }
-}
-
 function ClaimWorkspace() {
   const params = useParams<{ id: string }>();
   const leadId = params.id;
@@ -56,7 +48,13 @@ function ClaimWorkspace() {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (!response.ok) throw new Error(await responseError(response));
+        if (!response.ok) {
+          throw new Error(await readApiError(
+            response,
+            "We could not complete this request.",
+            "We could not complete this request. Please try again.",
+          ));
+        }
         const data = await response.json() as ClaimStart;
         if (active) {
           setClaim(data);
@@ -91,7 +89,13 @@ function ClaimWorkspace() {
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ answers }),
       });
-      if (!response.ok) throw new Error(await responseError(response));
+      if (!response.ok) {
+        throw new Error(await readApiError(
+          response,
+          "We could not complete this request.",
+          "We could not complete this request. Please try again.",
+        ));
+      }
       const data = await response.json() as AnswerResult;
       setResult(data);
       setClaim((current) => current ? { ...current, status: data.status, attempts_remaining: data.attempts_remaining } : current);

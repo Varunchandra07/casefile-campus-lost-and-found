@@ -1,5 +1,6 @@
 """Application service for owner-only Interrogations and claim grading."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -21,13 +22,26 @@ from app.services.intelligence_store import IntelligenceStore
 from app.services.repository import ItemRepository, repository
 from app.services.workflow_store import WorkflowStore
 
+CLAIM_REVIEW_WINDOW_HOURS = 24
+CLAIMS_BEFORE_DESK_REVIEW = 5
+FAILED_CLAIMS_BEFORE_FLAG = 2
+
 
 class ClaimWorkflowError(ValueError):
     """Expected claim validation or authorization failure."""
 
     def __init__(self, message: str, status_code: int = 400) -> None:
+        """Initialize ClaimWorkflowError state."""
         super().__init__(message)
         self.status_code = status_code
+
+
+@dataclass(frozen=True)
+class ClaimServiceOptions:
+    """Inject the item store and attempt policy used by a claim workflow."""
+
+    items: ItemRepository | None = None
+    max_attempts: int = 3
 
 
 class ClaimService:
@@ -39,15 +53,16 @@ class ClaimService:
         records: WorkflowStore,
         verifier: VerifierAgent,
         coordinator: CoordinatorAgent,
-        items: ItemRepository = repository,
-        max_attempts: int = 3,
+        options: ClaimServiceOptions | None = None,
     ) -> None:
+        """Initialize owner verification against the selected stores and policy."""
+        options = options or ClaimServiceOptions()
         self.leads = leads
         self.records = records
         self.verifier = verifier
         self.coordinator = coordinator
-        self.items = items
-        self.max_attempts = max_attempts
+        self.items = options.items or repository
+        self.max_attempts = options.max_attempts
 
     def start(self, lead_id: str, uid: str) -> ClaimStartResponse:
         """Create or resume an owner-only claim without exposing private clues."""
@@ -65,7 +80,9 @@ class ClaimService:
         if not detail and (self.verifier.use_mock_ai or not private_images):
             raise ClaimWorkflowError("This Case needs a private verification clue before an Interrogation can start.", 409)
         now = datetime.now(UTC)
-        if self.records.claim_count_since(uid, now - timedelta(hours=24)) >= 5:
+        if self.records.claim_count_since(
+            uid, now - timedelta(hours=CLAIM_REVIEW_WINDOW_HOURS)
+        ) >= CLAIMS_BEFORE_DESK_REVIEW:
             record = self._new_claim(lead, uid, [], now, "Repeated claims need desk review.")
             publish_event(uid, lead.lost_item_id, "verifier", "flagged", "This claim was sent to the desk for an additional review.")
             return self._start_response(record)
@@ -155,7 +172,9 @@ class ClaimService:
         if not passed and attempts >= self.max_attempts:
             status = "locked"
             flag_reason = "Three unsuccessful Interrogation attempts."
-        elif not passed and self.records.failed_claim_count(claim.claimant_uid) >= 2:
+        elif not passed and self.records.failed_claim_count(
+            claim.claimant_uid
+        ) >= FAILED_CLAIMS_BEFORE_FLAG:
             status = "flagged"
             flag_reason = "Repeated unsuccessful claims need desk review."
         updated = claim.model_copy(update={

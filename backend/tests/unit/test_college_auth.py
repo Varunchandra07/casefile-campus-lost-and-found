@@ -1,3 +1,4 @@
+"""Tests for college auth."""
 import pytest
 
 from app.domain.auth import is_verified_college_email
@@ -17,5 +18,6 @@ from app.domain.auth import is_verified_college_email
 def test_only_verified_college_addresses_are_accepted(
     email: str, verified: bool, domain: str, expected: bool
 ) -> None:
+    """Test only verified college addresses are accepted."""
     assert is_verified_college_email(email, verified, domain) is expected
 

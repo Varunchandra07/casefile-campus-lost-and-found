@@ -11,6 +11,7 @@ class ItemRepository:
     """Thread-safe item store with a simple interface for API routes."""
 
     def __init__(self) -> None:
+        """Initialize ItemRepository state."""
         self._items: dict[str, ItemResponse] = {}
         self._owners: dict[str, str] = {}
         self._private_details: dict[str, str] = {}

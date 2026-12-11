@@ -52,6 +52,21 @@ class ItemCreate(BaseModel):
     held_at_desk: bool = False
 
 
+class ReportFormFields(BaseModel):
+    """Fields accepted by the multipart report endpoints."""
+
+    title: str = Field(min_length=3, max_length=100)
+    user_description: str = Field(min_length=10, max_length=2000)
+    category: str = Field(min_length=2, max_length=50)
+    zone_id: str = Field(min_length=2, max_length=80)
+    location_note: str | None = Field(default=None, max_length=300)
+    private_details: str | None = Field(default=None, max_length=1000)
+    lost_from: datetime | None = None
+    lost_to: datetime | None = None
+    found_at: datetime | None = None
+    held_at_desk: bool = False
+
+
 class ItemResponse(BaseModel):
     """A safe item representation for its reporter."""
 

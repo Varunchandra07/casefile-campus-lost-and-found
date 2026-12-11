@@ -2,13 +2,16 @@
 
 import re
 from io import BytesIO
-from typing import Sequence
+from collections.abc import Sequence
 
 from PIL import Image
 from pydantic import BaseModel, Field
 
 from app.schemas.agents import IntakeResult
 from app.schemas.items import ItemAttributes
+
+MIN_LOST_DESCRIPTION_LENGTH = 24
+MIN_MATCH_REASON_COUNT = 2
 
 
 class VisualComparison(BaseModel):
@@ -60,7 +63,7 @@ class MockAIClient:
         parts.extend(attributes.colors)
         public_description = _public_text(" ".join(parts))[:500]
         follow_up = []
-        if is_lost and len(description.strip()) < 24:
+        if is_lost and len(description.strip()) < MIN_LOST_DESCRIPTION_LENGTH:
             follow_up.append("What small mark or feature would help distinguish it?")
         return IntakeResult(
             attributes=attributes,
@@ -99,6 +102,6 @@ class MockAIClient:
             reasons.append("Both reports point to the same campus zone.")
         if time_compatible:
             reasons.append("The found time fits the reported loss window.")
-        while len(reasons) < 2:
+        while len(reasons) < MIN_MATCH_REASON_COUNT:
             reasons.append("The two reports have a compatible item category.")
         return LeadReasonOutput(reasons=reasons[:4])

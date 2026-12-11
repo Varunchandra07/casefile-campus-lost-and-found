@@ -15,6 +15,7 @@ class ZoneRegistry:
     """Map configured zone identifiers and labels to campus coordinates."""
 
     def __init__(self, zones: list[dict[str, object]]) -> None:
+        """Initialize ZoneRegistry state."""
         self._zones = zones
 
     @classmethod

@@ -10,6 +10,7 @@ class CaseFileAgentTools:
     """Expose typed, documented report operations to ADK agents."""
 
     def __init__(self, orchestrator: "AgentOrchestrator") -> None:
+        """Initialize CaseFileAgentTools state."""
         self.orchestrator = orchestrator
 
     async def process_intake(self, item_id: str) -> dict[str, str]:

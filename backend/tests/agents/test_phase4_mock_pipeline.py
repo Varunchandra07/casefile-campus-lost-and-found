@@ -1,3 +1,4 @@
+"""Tests for phase4 mock pipeline."""
 from datetime import UTC, datetime, timedelta
 
 from app.agents.detective import DetectiveAgent
@@ -7,6 +8,8 @@ from app.schemas.items import ItemAttributes, ItemCreate, ItemKind, ItemResponse
 from app.services.events import agent_events
 from app.services.intelligence_store import IntelligenceStore, IntakeWorkItem
 from app.services.zone_registry import ZoneRegistry
+
+EXPECTED_ITEM_EVENTS = 2
 
 
 def _work_item(item_id: str, kind: ItemKind, uid: str) -> IntakeWorkItem:
@@ -40,6 +43,7 @@ def _work_item(item_id: str, kind: ItemKind, uid: str) -> IntakeWorkItem:
 
 
 def test_mock_agents_create_one_private_lead_for_compatible_reports() -> None:
+    """Test mock agents create one private lead for compatible reports."""
     store = IntelligenceStore()
     settings = Settings(use_mock_ai=True, lead_threshold=0.55, strong_lead_threshold=0.7)
     intake = IntakeAgent(True, "", "", 64)
@@ -64,4 +68,4 @@ def test_mock_agents_create_one_private_lead_for_compatible_reports() -> None:
     assert store.leads_for_item(lost.item_id, "someone-else") is None
     assert detective.run(found.item_id) == leads
     assert store.detective_complete(found.item_id)
-    assert len(agent_events.list_for_user("phase4-owner", lost.item_id)) == 2
+    assert len(agent_events.list_for_user("phase4-owner", lost.item_id)) == EXPECTED_ITEM_EVENTS

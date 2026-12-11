@@ -23,6 +23,14 @@ class IntakeOutput:
     redacted_images: list[bytes]
 
 
+@dataclass(frozen=True)
+class IntakeAdapters:
+    """Optional model implementations injected into the Intake agent."""
+
+    structured_client: GeminiStructuredClient | None = None
+    mock_client: MockAIClient | None = None
+
+
 class IntakeAgent:
     """Extract public item traits and create protected image derivatives."""
 
@@ -32,13 +40,14 @@ class IntakeAgent:
         model: str,
         embedding_model: str,
         embedding_dim: int,
-        structured_client: GeminiStructuredClient | None = None,
-        mock_client: MockAIClient | None = None,
+        adapters: IntakeAdapters | None = None,
     ) -> None:
+        """Initialize the agent and its injectable analysis adapters."""
+        adapters = adapters or IntakeAdapters()
         self.use_mock_ai = use_mock_ai
         self.model = model
-        self.structured_client = structured_client
-        self.mock_client = mock_client or MockAIClient()
+        self.structured_client = adapters.structured_client
+        self.mock_client = adapters.mock_client or MockAIClient()
         self.embedding_client = (
             MockEmbeddingClient(embedding_dim)
             if use_mock_ai

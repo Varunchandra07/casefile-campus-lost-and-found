@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from threading import RLock
 from uuid import uuid4
 
+from firebase_admin import firestore
+
 from app.config import get_settings
 from app.schemas.workflow import NotificationRecord
 
@@ -14,6 +16,7 @@ class NotificationService:
     """Persist and query notifications without crossing user boundaries."""
 
     def __init__(self, use_mock_ai: bool | None = None) -> None:
+        """Initialize NotificationService state."""
         self.use_mock_ai = get_settings().use_mock_ai if use_mock_ai is None else use_mock_ai
         self._records: dict[str, NotificationRecord] = {}
         self._lock = RLock()
@@ -55,38 +58,38 @@ class NotificationService:
             return updated
 
     @staticmethod
-    def _client() -> object:
+    def _client() -> firestore.Client:
         """Create the Firebase Admin Firestore client lazily."""
-        from firebase_admin import firestore
-
         return firestore.client()
 
     def _write_firestore(self, record: NotificationRecord) -> None:
         """Write one safe notification via Firebase Admin."""
         client = self._client()
-        collection = getattr(client, "collection")
+        collection = client.collection
         collection("notifications").document(record.id).set(record.model_dump(mode="python"))
 
     def _list_firestore(self, uid: str) -> list[NotificationRecord]:
         """Read only notifications owned by this authenticated UID."""
         client = self._client()
-        collection = getattr(client, "collection")
+        collection = client.collection
         snapshots = collection("notifications").where("uid", "==", uid).order_by(
             "created_at", direction="DESCENDING"
         ).limit(30).stream()
-        return [
-            NotificationRecord.model_validate({"id": snapshot.id, **snapshot.to_dict()})
-            for snapshot in snapshots
-        ]
+        records = []
+        for snapshot in snapshots:
+            data = snapshot.to_dict()
+            if data is not None:
+                records.append(NotificationRecord.model_validate({"id": snapshot.id, **data}))
+        return records
 
     def _mark_firestore(self, notification_id: str, uid: str, read: bool) -> NotificationRecord | None:
         """Check ownership before marking a Firestore notification read."""
         client = self._client()
-        collection = getattr(client, "collection")
+        collection = client.collection
         reference = collection("notifications").document(notification_id)
         snapshot = reference.get()
         data = snapshot.to_dict() if snapshot.exists else None
-        if not data or data.get("uid") != uid:
+        if data is None or data.get("uid") != uid:
             return None
         reference.update({"read": read})
         return NotificationRecord.model_validate({"id": notification_id, **data, "read": read})

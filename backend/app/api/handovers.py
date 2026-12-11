@@ -1,9 +1,9 @@
 """Desk-only handover queue and pickup-code confirmation endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from app.agents.coordinator import HandoverError
-from app.dependencies import CurrentUser, get_desk_user
+from app.dependencies import DeskUser
 from app.schemas.workflow import (
     DeskHandoverSummary,
     HandoverConfirmRequest,
@@ -17,7 +17,7 @@ router = APIRouter(tags=["handovers"])
 
 @router.get("/handovers", response_model=list[DeskHandoverSummary])
 def list_pending_handovers(
-    user: CurrentUser = Depends(get_desk_user),
+    user: DeskUser,
 ) -> list[DeskHandoverSummary]:
     """List active handovers for verified desk staff only."""
     del user
@@ -36,7 +36,7 @@ def list_pending_handovers(
 @router.post("/handovers/confirm", response_model=HandoverConfirmResponse)
 def confirm_handover(
     request: HandoverConfirmRequest,
-    user: CurrentUser = Depends(get_desk_user),
+    user: DeskUser,
 ) -> HandoverConfirmResponse:
     """Validate a pickup code, close the Case and Evidence, and award karma."""
     try:

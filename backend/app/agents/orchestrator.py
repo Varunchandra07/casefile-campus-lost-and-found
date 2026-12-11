@@ -3,12 +3,18 @@
 import asyncio
 import logging
 import os
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import cast
 
 from fastapi import BackgroundTasks
+from google.adk.runners import Runner
+from google.adk.sessions import BaseSessionService, InMemorySessionService
+from google.genai import types
 
 from app.agents.adk_workflow import create_intake_detective_workflow
-from app.agents.detective import DetectiveAgent
-from app.agents.intake import IntakeAgent
+from app.agents.detective import DetectiveAdapters, DetectiveAgent
+from app.agents.intake import IntakeAgent, IntakeOutput
 from app.agents.tools import CaseFileAgentTools
 from app.config import Settings, get_settings
 from app.schemas.items import ItemCreate, ItemResponse
@@ -21,39 +27,48 @@ from app.services.zone_registry import ZoneRegistry
 logger = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True)
+class OrchestratorAdapters:
+    """Optional stores and agent implementations for the report pipeline."""
+
+    store: IntelligenceStore | None = None
+    intake_agent: IntakeAgent | None = None
+    detective_agent: DetectiveAgent | None = None
+    zone_registry: ZoneRegistry | None = None
+    photo_store: RedactedPhotoStore | None = None
+    vector_index: FirestoreVectorIndex | None = None
+
+
 class AgentOrchestrator:
     """Queue reports and run privacy-safe Intake then Detective processing."""
 
     def __init__(
         self,
         settings: Settings,
-        store: IntelligenceStore | None = None,
-        intake_agent: IntakeAgent | None = None,
-        detective_agent: DetectiveAgent | None = None,
-        zone_registry: ZoneRegistry | None = None,
-        photo_store: RedactedPhotoStore | None = None,
-        vector_index: FirestoreVectorIndex | None = None,
+        adapters: OrchestratorAdapters | None = None,
     ) -> None:
+        """Build the report pipeline from settings and optional adapters."""
+        adapters = adapters or OrchestratorAdapters()
         self.settings = settings
-        self.store = store or IntelligenceStore()
-        self.zone_registry = zone_registry or ZoneRegistry.from_project_config()
-        self.vector_index = vector_index
+        self.store = adapters.store or IntelligenceStore()
+        self.zone_registry = adapters.zone_registry or ZoneRegistry.from_project_config()
+        self.vector_index = adapters.vector_index
         if not settings.use_mock_ai and self.vector_index is None:
             project_id = settings.google_cloud_project or settings.firebase_project_id
             self.vector_index = FirestoreVectorIndex(project_id)
-        self.intake_agent = intake_agent or IntakeAgent(
+        self.intake_agent = adapters.intake_agent or IntakeAgent(
             use_mock_ai=settings.use_mock_ai,
             model=settings.gemini_model,
             embedding_model=settings.embedding_model,
             embedding_dim=settings.embedding_dim,
         )
-        self.detective_agent = detective_agent or DetectiveAgent(
+        self.detective_agent = adapters.detective_agent or DetectiveAgent(
             self.store,
             settings,
             use_mock_ai=settings.use_mock_ai,
-            vector_index=self.vector_index,
+            adapters=DetectiveAdapters(vector_index=self.vector_index),
         )
-        self.photo_store = photo_store or RedactedPhotoStore(settings, settings.use_mock_ai)
+        self.photo_store = adapters.photo_store or RedactedPhotoStore(settings, settings.use_mock_ai)
 
     def schedule(
         self,
@@ -82,22 +97,7 @@ class AgentOrchestrator:
         publish_event(item.reporter_uid, item_id, "intake", "started", "The Intake Agent is reviewing the report.")
         try:
             output = await asyncio.to_thread(self.intake_agent.run, item)
-            for redacted in output.redacted_images:
-                self.photo_store.save(redacted)
-            self.store.complete_intake(
-                item_id,
-                output.result,
-                output.embedding,
-                output.redacted_images,
-            )
-            self.store.replace_public_attributes(item_id, output.result.attributes)
-            if self.vector_index is not None:
-                analyzed = next(
-                    record
-                    for record in self.store.all_analyzed()
-                    if record.work_item.item_id == item_id
-                )
-                await asyncio.to_thread(self.vector_index.upsert, analyzed)
+            await self._store_intake_output(item_id, output)
             follow_up = " Follow-up questions are ready." if output.result.follow_up_questions else ""
             publish_event(
                 item.reporter_uid,
@@ -115,6 +115,26 @@ class AgentOrchestrator:
                 "failed",
                 "The Intake Agent could not finish this report. It remains open for review.",
             )
+
+    async def _store_intake_output(self, item_id: str, output: IntakeOutput) -> None:
+        """Persist sanitized Intake data and update optional vector search."""
+        for redacted in output.redacted_images:
+            self.photo_store.save(redacted)
+        self.store.complete_intake(
+            item_id,
+            output.result,
+            output.embedding,
+            output.redacted_images,
+        )
+        self.store.replace_public_attributes(item_id, output.result.attributes)
+        if self.vector_index is None:
+            return
+        analyzed = next(
+            record
+            for record in self.store.all_analyzed()
+            if record.work_item.item_id == item_id
+        )
+        await asyncio.to_thread(self.vector_index.upsert, analyzed)
 
     async def _run_detective(self, item_id: str) -> None:
         """Execute matching and save candidate Leads above the configured threshold."""
@@ -147,9 +167,6 @@ class AgentOrchestrator:
         """Run the ADK dispatch sequence; domain work stays in typed tools."""
         if not os.getenv("GOOGLE_API_KEY") and os.getenv("GEMINI_API_KEY"):
             os.environ["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]
-        from google.adk.runners import Runner
-        from google.adk.sessions import InMemorySessionService
-        from google.genai import types
 
         tools = CaseFileAgentTools(self)
         workflow = create_intake_detective_workflow(
@@ -157,7 +174,8 @@ class AgentOrchestrator:
             tools.process_intake,
             tools.process_detective,
         )
-        sessions = InMemorySessionService()
+        create_session_service = cast(Callable[[], BaseSessionService], InMemorySessionService)
+        sessions = create_session_service()
         session = await sessions.create_session(
             app_name="casefile",
             user_id=item_id,

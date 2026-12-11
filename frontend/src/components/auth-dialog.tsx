@@ -242,16 +242,16 @@ export function AuthDialog({
         <span className="auth-dialog-kicker">CAMPUS IDENTITY CHECK</span>
         <h2 id="auth-dialog-title">Your campus desk, in your pocket.</h2>
         <p className="auth-dialog-lead">
-          Sign in with Google, your college email, or verify your student mobile
-          number.
+          Sign in or create your campus account with Google, college email, or
+          student mobile verification.
         </p>
         {!firebaseConfigured && (
           <div className="auth-setup-note" role="status">
             <strong>Live sign-in needs Firebase setup</strong>
             <span>
-              Add your Firebase web app settings in{" "}
-              <code>frontend/.env.local</code>, then restart the web app to
-              enable Google, email links, and SMS.
+              Set the Firebase web app variables in your local environment or
+              Netlify site settings, then redeploy to enable Google, email links,
+              and SMS.
             </span>
           </div>
         )}
