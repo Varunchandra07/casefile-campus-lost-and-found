@@ -10,7 +10,7 @@ CaseFile accepts reports, analyzes safe public traits, searches for likely count
 
 ## Live demo link
 
-[CaseFile on Netlify](https://casefile-campus-detective.netlify.app/). Firebase web settings are saved in the Netlify site environment and take effect on the next deploy. Google and Phone providers are enabled and the Netlify domain is authorized; Email Link remains disabled in Firebase Authentication (`frontend/src/lib/firebase.ts`, `netlify.toml`).
+[CaseFile on Netlify](https://casefile-campus-detective.netlify.app/). Firebase web settings are saved in the Netlify site environment. Google, Email Link, and Phone providers are enabled in Firebase Authentication, and the Netlify domain is authorized. The app restricts campus access to verified `@smru.in` accounts (`frontend/src/lib/firebase.ts`, `netlify.toml`).
 
 ## How it works
 
@@ -133,7 +133,7 @@ Vitest covers the API error parser, the college email-domain validator, a report
 
 - The report, analysis, claim, and handover repositories are in-memory; records do not survive an API process restart (`backend/app/services/repository.py`, `backend/app/services/intelligence_store.py`, `backend/app/services/workflow_store.py`). **Planned:** durable report and workflow storage.
 - Original images currently stay in process memory; `PRIVATE_BUCKET` is configured as a setting but is not used by the storage implementation (`backend/app/services/storage.py`, `backend/app/config.py`). **Planned:** private object storage.
-- Firebase web settings are saved in Netlify and take effect on a new build. Google and Phone are enabled, and the Netlify domain is authorized; the Email Link provider is currently disabled and needs enabling before that flow can work. Firebase currently shows a 10 SMS messages per day quota for this project (`frontend/src/lib/firebase.ts`, `frontend/src/components/auth-dialog.tsx`).
+- Firebase web settings are saved in Netlify. Google, Email Link, and Phone are enabled, and the Netlify domain is authorized. Firebase currently shows a 10 SMS messages per day quota for this project (`frontend/src/lib/firebase.ts`, `frontend/src/components/auth-dialog.tsx`).
 - Public items are capped at 100, but the signed-in member item list is not paginated (`backend/app/api/items.py`). **Planned:** cursor pagination for personal lists.
 - Ask AI has a per-user hourly limit, but report creation and answer submission do not have the requested hourly rate limits (`backend/app/services/assistant.py`, `backend/app/api/items.py`, `backend/app/api/claims.py`). **Planned:** report and answer rate limiting.
 - Oversized image requests currently return validation status 422, not HTTP 413 (`backend/app/api/items.py`, `backend/app/services/storage.py`).
