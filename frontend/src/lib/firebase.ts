@@ -19,7 +19,7 @@ import {
 
 let clientAuth: Auth | null = null;
 const FIREBASE_CONFIG_MISSING =
-  "Firebase is not connected to this preview yet. Add the Firebase web app settings to frontend/.env.local, then restart the site.";
+  "Firebase is not configured for this build. Add the Firebase web app settings and rebuild the site.";
 export type DemoPersonaKey = "owner" | "finder" | "desk";
 export const DEMO_PERSONAS: Record<
   DemoPersonaKey,
@@ -44,8 +44,20 @@ function firebaseConfig() {
   const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID;
+  const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+  const messagingSenderId =
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID;
+  const measurementId = process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID;
   if (!apiKey || !authDomain || !projectId || !appId) return null;
-  return { apiKey, authDomain, projectId, appId };
+  return {
+    apiKey,
+    authDomain,
+    projectId,
+    storageBucket,
+    messagingSenderId,
+    appId,
+    measurementId,
+  };
 }
 
 export function isFirebaseConfigured(): boolean {

@@ -10,7 +10,7 @@ CaseFile accepts reports, analyzes safe public traits, searches for likely count
 
 ## Live demo link
 
-The Netlify URL is not recorded in this repository or the local Netlify metadata. **Planned:** add the verified public URL here after checking the site deployment (`netlify.toml`).
+[CaseFile on Netlify](https://casefile-campus-detective.netlify.app/). Firebase web settings are saved in the Netlify site environment and take effect on the next deploy. Google and Phone providers are enabled and the Netlify domain is authorized; Email Link remains disabled in Firebase Authentication (`frontend/src/lib/firebase.ts`, `netlify.toml`).
 
 ## How it works
 
@@ -47,6 +47,7 @@ The pipeline runs through `backend/app/agents/orchestrator.py`; scoring and time
 - In-app notifications and a user-scoped Detective's Notebook (`backend/app/services/notifier.py`, `backend/app/services/events.py`, `frontend/src/components/detective-notebook.tsx`).
 - Ask AI uses safe campus aggregates and the signed-in member's own report summaries; Gemini Search grounding returns public citations (`backend/app/services/assistant.py`, `backend/app/services/assistant_client.py`).
 - The Ask AI launcher sits in the bottom-left corner (`frontend/src/app/assistant.css`).
+- Google popup/redirect sign-in checks the college email domain; email-link sign-in only accepts the configured college domain and verifies the address; phone OTP uses Firebase's invisible reCAPTCHA and requires a college email link before campus access (`frontend/src/lib/firebase.ts`, `frontend/src/components/auth-dialog.tsx`, `frontend/src/app/auth/complete/page.tsx`).
 
 ## Run locally
 
@@ -102,7 +103,10 @@ The names below come from `backend/.env.example` and `frontend/.env.example`; de
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | Firebase web app configuration. | `frontend/src/lib/firebase.ts` |
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Firebase Auth web domain. | `frontend/src/lib/firebase.ts` |
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Firebase web app project identifier. | `frontend/src/lib/firebase.ts` |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Firebase web app storage bucket value. | `frontend/src/lib/firebase.ts` |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Firebase web app messaging sender identifier. | `frontend/src/lib/firebase.ts` |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web app identifier. | `frontend/src/lib/firebase.ts` |
+| `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | Optional Firebase web app measurement identifier. | `frontend/src/lib/firebase.ts` |
 | `NEXT_PUBLIC_COLLEGE_EMAIL_DOMAIN` | Browser-side campus email domain. | `frontend/src/lib/firebase.ts` |
 | `NEXT_PUBLIC_SEED_DATASET` | Enable the optional seeded report examples in the report form. | `frontend/src/components/report-wizard.tsx` |
 
@@ -117,7 +121,7 @@ Set-Location ..\frontend
 npm test -- --run
 ```
 
-Vitest covers the API error parser, a report-card render, and the web health route (`frontend/src/lib/api.test.ts`, `frontend/src/components/case-file-card.test.tsx`, `frontend/src/app/api/health/route.test.ts`).
+Vitest covers the API error parser, the college email-domain validator, a report-card render, and the web health route (`frontend/src/lib/api.test.ts`, `frontend/src/lib/firebase.test.ts`, `frontend/src/components/case-file-card.test.tsx`, `frontend/src/app/api/health/route.test.ts`).
 
 ## Screenshots
 
@@ -129,8 +133,7 @@ Vitest covers the API error parser, a report-card render, and the web health rou
 
 - The report, analysis, claim, and handover repositories are in-memory; records do not survive an API process restart (`backend/app/services/repository.py`, `backend/app/services/intelligence_store.py`, `backend/app/services/workflow_store.py`). **Planned:** durable report and workflow storage.
 - Original images currently stay in process memory; `PRIVATE_BUCKET` is configured as a setting but is not used by the storage implementation (`backend/app/services/storage.py`, `backend/app/config.py`). **Planned:** private object storage.
-- The Netlify deployment URL and live deployment status are not present in this checkout. **Planned:** record the verified URL after the deployment succeeds (`netlify.toml`).
-- Firebase web configuration and enabled Google, Email Link, and Phone providers are required for live sign-in; the workspace contains no local Firebase environment values (`frontend/src/lib/firebase.ts`, `frontend/src/components/auth-dialog.tsx`). **Planned:** configure the Netlify environment and Firebase providers.
+- Firebase web settings are saved in Netlify and take effect on a new build. Google and Phone are enabled, and the Netlify domain is authorized; the Email Link provider is currently disabled and needs enabling before that flow can work. Firebase currently shows a 10 SMS messages per day quota for this project (`frontend/src/lib/firebase.ts`, `frontend/src/components/auth-dialog.tsx`).
 - Public items are capped at 100, but the signed-in member item list is not paginated (`backend/app/api/items.py`). **Planned:** cursor pagination for personal lists.
 - Ask AI has a per-user hourly limit, but report creation and answer submission do not have the requested hourly rate limits (`backend/app/services/assistant.py`, `backend/app/api/items.py`, `backend/app/api/claims.py`). **Planned:** report and answer rate limiting.
 - Oversized image requests currently return validation status 422, not HTTP 413 (`backend/app/api/items.py`, `backend/app/services/storage.py`).

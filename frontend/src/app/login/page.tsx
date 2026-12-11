@@ -12,6 +12,7 @@ import {
 import { AuthDialog } from "@/components/auth-dialog";
 import { HeroScene } from "@/components/hero-scene";
 import { SiteHeader } from "@/components/site-header";
+import { COLLEGE_EMAIL_DOMAIN } from "@/lib/firebase";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -64,7 +65,7 @@ export default function LoginPage() {
           <AuthDialog inline onSuccess={handleAuthSuccess} />
           <p className="login-support-note">
             Joining your campus is free. You only need your verified{" "}
-            <b>@smru.in</b> address.
+            <b>@{COLLEGE_EMAIL_DOMAIN}</b> address.
           </p>
         </section>
       </main>

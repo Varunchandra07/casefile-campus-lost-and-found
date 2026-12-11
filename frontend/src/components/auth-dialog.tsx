@@ -242,16 +242,16 @@ export function AuthDialog({
         <span className="auth-dialog-kicker">CAMPUS IDENTITY CHECK</span>
         <h2 id="auth-dialog-title">Your campus desk, in your pocket.</h2>
         <p className="auth-dialog-lead">
-          Sign in or create your campus account with Google, college email, or
-          student mobile verification.
+          Create an account or sign in with Google, a verified college email, or
+          a phone number.
         </p>
         {!firebaseConfigured && (
           <div className="auth-setup-note" role="status">
             <strong>Live sign-in needs Firebase setup</strong>
             <span>
-              Set the Firebase web app variables in your local environment or
-              Netlify site settings, then redeploy to enable Google, email links,
-              and SMS.
+              Add Firebase web app settings to the local environment or Netlify
+              build settings, then publish a new build to enable Google, email,
+              and SMS sign-in.
             </span>
           </div>
         )}
@@ -272,7 +272,24 @@ export function AuthDialog({
           onClick={() => void handleGoogleSignIn()}
           disabled={busy || !firebaseConfigured}
         >
-          <span className="google-g">G</span>
+          <svg className="google-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11c-.5 2.4-2 4.4-4.2 5.8l6.3 4.9c3.8-3.5 6.5-8.6 6.5-14.3Z"
+            />
+            <path
+              fill="#34A853"
+              d="M24 44c5.4 0 10-1.8 13.3-5.1L31 34c-1.8 1.2-4.1 2-7 2-5.4 0-10-3.6-11.7-8.5l-6.5 5C9.1 39 16 44 24 44Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M12.3 27.5c-.4-1.1-.6-2.3-.6-3.5s.2-2.4.6-3.5l-6.5-5C4.6 18.6 4 21.2 4 24s.6 5.4 1.8 8.5l6.5-5Z"
+            />
+            <path
+              fill="#EA4335"
+              d="M24 12c3 0 5.7 1 7.8 3.1l5.9-5.9C34 5.5 29.4 4 24 4 16 4 9.1 9 5.8 15.5l6.5 5C14 15.6 18.6 12 24 12Z"
+            />
+          </svg>
           Continue with Google
           <ArrowRight size={15} />
         </button>
@@ -358,7 +375,9 @@ export function AuthDialog({
               className="auth-email-submit"
               disabled={busy || !firebaseConfigured || !email.trim()}
             >
-              {busy ? "Sending secure link..." : "Email me a sign-in link"}
+              {busy
+                ? "Sending verification link..."
+                : "Email me a verification link"}
               <ArrowRight size={15} />
             </button>
           </form>
@@ -397,7 +416,7 @@ export function AuthDialog({
                 className="auth-email-submit"
                 disabled={busy || !firebaseConfigured || !email.trim()}
               >
-                {busy ? "Sending secure link..." : "Verify college email"}
+                {busy ? "Sending verification link..." : "Verify college email"}
                 <ArrowRight size={15} />
               </button>
             </form>
@@ -464,8 +483,8 @@ export function AuthDialog({
               disabled={busy || !firebaseConfigured}
             />
             <small>
-              Include your country code in international format, for example +1
-              or +91.
+              Include your country code. Firebase checks reCAPTCHA before
+              sending the one-time code.
             </small>
             <label className="sms-consent">
               <input
@@ -499,8 +518,8 @@ export function AuthDialog({
           </p>
         )}
         <p className="auth-dialog-footnote">
-          The email link verifies your address and signs you in. No password
-          required.
+          The email link verifies your college address and signs you in. No
+          password required.
         </p>
       </section>
     </div>
